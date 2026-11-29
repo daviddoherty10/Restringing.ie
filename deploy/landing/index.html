@@ -1,42 +1,111 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IE">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0e1815">
-  <meta name="description" content="Restringing.ie is coming soon. A simpler way to find your next racket restring.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6ee">
+  <meta name="description" content="Restringing.ie is coming soon. Find a local racket stringer in Ireland.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <title>Restringing.ie — Coming soon</title>
   <style>
-    :root { color-scheme: dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f6ee;
+      color: #162b24;
+      --line: #c9d1c5;
+      --muted: #475d51;
+    }
+
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: #0e1815; color: #edf7ed; display: flex; flex-direction: column; }
-    header { max-width: 1040px; width: 100%; margin: 0 auto; padding: 30px 24px; }
-    .wordmark { font-size: 19px; font-weight: 800; letter-spacing: -.06em; }
-    .wordmark span { color: #b7ec73; }
-    main { flex: 1; display: grid; place-items: center; padding: 55px 24px 90px; }
-    .wrap { max-width: 800px; width: 100%; }
-    .eyebrow { color: #b7ec73; text-transform: uppercase; letter-spacing: .18em; font-size: 12px; font-weight: 700; margin: 0 0 28px; }
-    h1 { font-size: clamp(3rem, 8vw, 6.75rem); letter-spacing: -.075em; line-height: .98; margin: 0 0 30px; font-weight: 750; }
-    h1 em { color: #b7ec73; font-style: normal; }
-    p { max-width: 560px; color: #b8c8bf; font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.65; }
-    .rule { height: 1px; background: #2c3d34; margin: 42px 0 24px; }
-    .note { font-size: 14px; color: #92a99a; }
-    footer { width: 100%; max-width: 1040px; margin: 0 auto; padding: 22px 24px 30px; color: #819a8a; font-size: 13px; }
+    body { margin: 0; }
+    ::selection { background: #c9e499; color: #162b24; }
+
+    .shell {
+      min-height: 100svh;
+      max-width: 94rem;
+      margin-inline: auto;
+      padding-inline: clamp(1.25rem, 5vw, 5rem);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    header, footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .5rem 1.5rem;
+      padding-block: 1.25rem;
+    }
+
+    header { border-bottom: 1px solid var(--line); }
+    footer { border-top: 1px solid var(--line); }
+    .wordmark { font-size: 1.375rem; font-weight: 800; letter-spacing: -.04em; }
+    .wordmark span { color: #386a47; }
+    .status, footer { color: var(--muted); font-size: .875rem; }
+    .status { font-weight: 650; }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr);
+      align-items: center;
+      gap: clamp(2rem, 5.5vw, 6rem);
+      padding-block: clamp(2.5rem, 7vw, 7rem);
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 9ch;
+      font-size: clamp(3rem, 6.4vw, 6rem);
+      line-height: .99;
+      font-weight: 750;
+      letter-spacing: -.04em;
+    }
+
+    .copy p {
+      max-width: 36ch;
+      margin: clamp(1.125rem, 2.4vw, 2rem) 0 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.45vw, 1.25rem);
+      line-height: 1.6;
+    }
+
+    .workbench {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1.18;
+      object-fit: cover;
+      border-radius: .375rem;
+      background: #213e32;
+    }
+
+    @media (max-width: 48rem) {
+      main { grid-template-columns: minmax(0, 1fr); align-content: center; }
+      h1 { font-size: clamp(2.75rem, 10vw, 5rem); }
+      .workbench { aspect-ratio: 1.35; }
+    }
   </style>
 </head>
 <body>
-  <header><div class="wordmark">restringing<span>.ie</span></div></header>
-  <main>
-    <section class="wrap" aria-labelledby="headline">
-      <p class="eyebrow">Something new is on the way</p>
-      <h1 id="headline">Your next restring.<br><em>Made easier.</em></h1>
-      <p>We're building a simpler way to find local racket stringers and get back on court. Restringing.ie is coming soon.</p>
-      <div class="rule"></div>
-      <p class="note">We're still getting everything ready. Check back soon.</p>
-    </section>
-  </main>
-  <footer>&copy; <span id="year">2026</span> Restringing.ie</footer>
+  <div class="shell">
+    <header>
+      <div class="wordmark">restringing<span>.ie</span></div>
+      <span class="status">Coming soon</span>
+    </header>
+    <main>
+      <div class="copy">
+        <h1>Find your local racket stringer.</h1>
+        <p>We’re building a place to find and book racket restringing in Ireland.</p>
+      </div>
+      <img class="workbench" src="/stringing-workbench.webp" alt="" fetchpriority="high">
+    </main>
+    <footer>
+      <span>Tennis, badminton and squash</span>
+      <span>&copy; <span id="year">2026</span> Restringing.ie</span>
+    </footer>
+  </div>
   <script src="/year.js" defer></script>
 </body>
 </html>
