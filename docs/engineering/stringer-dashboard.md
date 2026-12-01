@@ -1,6 +1,6 @@
 # Stringer dashboard
 
-Use **Account → Stringer dashboard** when you belong to a business, or **Account → Team invitations** when you have an invitation and no current membership. To apply as a new business, use **For stringers → Register your business** on the marketplace site.
+Use **Account → Stringer dashboard** when you belong to a business, or **Account → Team invitations** when you have an invitation and no current membership. To apply as a new business, open **For stringers → Open stringer dashboard** on the marketplace site. Sign in if prompted and choose **Register your stringing business**. The public page is also available locally at <http://127.0.0.1:5174/for-stringers>.
 
 The `/manage` dashboard supports business owners, staff and platform administrators.
 It uses the authenticated marketplace API. Local preview sessions let you explore each role without an SMS account or provider connection. The command below disables SMS for the preview API process, even if your shell has partial Twilio credentials. For phone OTP setup, see `docs/engineering/phone-auth.md`.
@@ -46,7 +46,7 @@ follow the explicit separate-volume reset procedure in `docs/demo/preview-data.m
 
 ## What can be managed
 
-The dashboard opens on **Orders** with monthly restring activity above the order list and all-time booking totals below it. Choose a string to chart its use across the last 3, 6 or 12 months. **Admin → Overview** shows the same trends across businesses and the number of stringers receiving bookings each month. **Inventory** groups strings and grips. **Settings** groups the business profile, payments, billing and owner-managed team access. You can register a business from the dashboard when you have no memberships, or register another from **Settings → Profile**.
+The dashboard opens on **Orders**. Incoming rackets and their next actions appear first, followed by monthly restring activity and all-time booking totals. Choose a string to chart its use across the last 3, 6 or 12 months. **Admin → Overview** shows the same trends across businesses and the number of stringers receiving bookings each month. **Inventory** groups strings and grips. **Settings** groups the business profile, payments, billing and owner-managed team access. You can register a business from the dashboard when you have no memberships, or register another from **Settings → Profile**.
 
 | Screen | Behaviour |
 | --- | --- |
@@ -60,7 +60,7 @@ The dashboard opens on **Orders** with monthly restring activity above the order
 | Receive stock | Receive individually counted sets with a package length, or reels measured in metres |
 | Stock lots | Search/filter/paginate labelled lots, including inactive catalogue products; show physical, reserved and free quantities separately |
 | Stock corrections | Signed quantity corrections with a required reason; backend refuses removal of reserved stock |
-| Services | Configure each sport's labour, own strings, stencil, knot patterns, separate tensions and pre-stretch percentages/prices |
+| Services | Configure each sport's labour, own strings, stencil, knot patterns, separate tensions and pre-stretch options. Four-knot stringing is included in the labour price. |
 | Profile | Edit name, description, area/county and new-booking availability |
 | Applications | Submit a business application; administrators review a paginated queue with a recorded reason |
 

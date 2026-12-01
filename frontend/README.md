@@ -1,7 +1,7 @@
 # Restringing.ie frontend
 
-React 19, TypeScript and Vite, backed by the Go marketplace API. Use Node 24,
-matching backend CI. Install dependencies with the committed lockfile:
+React 19, TypeScript and Vite, backed by the Go marketplace API. Use Node 22,
+matching frontend CI. Install dependencies with the committed lockfile:
 
 ```bash
 cd frontend
@@ -54,7 +54,7 @@ for desktop/mobile tests. These checks do not prove real SMS or Stripe delivery.
 
 ## Working on the UI
 
-The UI covers player bookings and the stringer's daily workflow. Players can search profiles, book full-bed or hybrid setups with optional grips/express service, and track orders or send messages. Business and administrator screens handle management, the shared catalogue and compliance review.
+The UI covers player bookings and the stringer's daily workflow. Players can search profiles, book full-bed or hybrid setups with optional grips/express service, and track orders or send messages. Business and administrator screens handle management, the shared catalogue and compliance review. The public `/for-stringers` route explains listings and bookings, links to `/manage` and introduces the planned locker trial. See the [marketplace redesign handoff](../docs/engineering/marketplace-redesign-handoff.md) for what has shipped in the redesign and what remains.
 
 Reuse the shared cookie-aware [API client](src/lib/marketplace-api.ts). Regenerate TypeScript declarations from OpenAPI when the contract changes. Keep `marketplace-contract.d.ts` generated. See [backend setup](../docs/engineering/backend-marketplace.md).
 
