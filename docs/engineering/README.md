@@ -4,6 +4,7 @@ Start with the [backend guide](backend-marketplace.md) for local development, ar
 
 | Area | Guides |
 | --- | --- |
+| Marketplace UI | [Marketplace redesign handoff](marketplace-redesign-handoff.md) |
 | Player booking | [Guided setup](guided-string-finder.md), [hybrids](hybrid-setups.md), [grips](grip-addons.md), [express turnaround](express-turnaround.md) |
 | Order fulfilment | [Stringer dashboard](stringer-dashboard.md), [order tracking](order-tracking.md), [verified booking reviews](booking-reviews.md) |
 | Payments | [Racket payments](racket-payments.md), [business subscriptions and booking allowance](subscriptions-and-cash.md) |

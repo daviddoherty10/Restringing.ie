@@ -1,6 +1,6 @@
 # Restringing.ie
 
-Restringing.ie is a marketplace for racket restringing in Ireland. Players find a local stringer, choose a setup and track their booking through to collection. Stringers manage services, inventory and orders from a dashboard.
+Restringing.ie is a marketplace for racket restringing in Ireland. Players find a local stringer, choose a setup and track their booking through to collection. The public **For stringers** page explains how to set up a listing and take bookings. Stringers manage services, inventory and orders from a dashboard.
 
 The public site is a coming-soon page. The marketplace runs separately as a preview. Stringers can offer onsite cash or card, and can enable online checkout through their own Stripe account once configured. Business subscriptions are handled separately.
 
