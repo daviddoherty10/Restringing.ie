@@ -116,7 +116,6 @@
 .workshop-manage .manage-tabs { background: #ece9e1; }
 .workshop-manage .manage-order { border: 0; border-top: 1px solid var(--workshop-line); border-radius: 0; }
 .workshop-manage .manage-order .manage-badges span { background: #ece9e1; color: var(--ink); }
-.workshop-manage :is(.manage-tabs button[aria-pressed=true], .manage-order button:not(.manage-secondary)) { background: var(--workshop-blue); color: #fff; }
 
 @media (max-width: 1050px) {
   .workshop .shared-navigation { background: var(--paper); }
