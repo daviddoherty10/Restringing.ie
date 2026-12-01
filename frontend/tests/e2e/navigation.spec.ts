@@ -44,7 +44,7 @@ test('account and dashboard links share one menu, with admin access only for adm
   await expect(page.getByRole('button', { name: mobile ? 'Open menu' : 'Account', exact: true })).toBeFocused()
   await expect(page.getByRole('link', { name: 'My orders', exact: true })).toBeHidden()
 })
-test('customers get personal links and can register a business from the homepage', async ({ page }) => {
+test('customers get personal links and can find the stringer information page', async ({ page }) => {
   await catalogueAPI(page, false)
   await page.goto('/')
   await openAccount(page)
@@ -53,7 +53,10 @@ test('customers get personal links and can register a business from the homepage
   await expect(page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Team invitations', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Profile', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Register your business', exact: true })).toHaveAttribute('href', '/manage')
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'See how it works for stringers', exact: true }).click()
+  await expect(page).toHaveURL('/for-stringers')
+  await expect(page.getByRole('link', { name: 'Open stringer dashboard', exact: true })).toHaveAttribute('href', '/manage')
 })
 for (const hasBusiness of [true, false]) {
   test(hasBusiness ? 'business members get the stringer dashboard' : 'invited customers get a team invitations link', async ({ page }) => {

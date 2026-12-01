@@ -16,6 +16,7 @@ import PrivacyPage from './features/compliance/PrivacyPage'
 import LegalAdministration from './features/compliance/LegalAdministration'
 import SiteHeader from './components/layout/SiteHeader'
 import SearchPage from './features/stringers/SearchPage'
+import ForStringersPage from './features/stringers/ForStringersPage'
 import ProfilePage from './features/stringers/ProfilePage'
 import BookingPreview from './features/bookings/BookingPreview'
 import Orders from './features/orders/Orders'
@@ -59,6 +60,7 @@ function App() {
   if (pathname === '/signin') return <SignIn />
   if (pathname === '/privacy' || pathname === '/terms' || pathname === '/cookies' || pathname === '/cancellations' || pathname === '/contact') return <LegalPage page={pathname.slice(1) as 'privacy' | 'terms' | 'cookies' | 'cancellations' | 'contact'} />
   if (pathname === '/search') return <SearchPage />
+  if (pathname === '/for-stringers') return <ForStringersPage />
   if (pathname === '/notifications') return <Notifications />
   if (pathname === '/orders') return <Orders />
   const confirmationMatch=pathname.match(/^\/orders\/([0-9a-fA-F-]{36})\/confirmation$/);if(confirmationMatch)return <BookingConfirmationPage id={confirmationMatch[1]}/>
@@ -121,7 +123,7 @@ function App() {
         <section id="for-stringers" className="stringers-section">
           <div className="container stringers-inner">
             <h2>For stringers</h2>
-            <div><p>Build your profile, showcase the strings you stock, set your prices and manage orders — all in one place.</p><a href="/manage" className="button-light">Register your business <Arrow /></a></div>
+            <div><p>List your services and prices so players can book a restring with you online.</p><a href="/for-stringers" className="button-light">See how it works for stringers</a></div>
           </div>
         </section>
 
