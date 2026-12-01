@@ -1,0 +1,63 @@
+.stringer-intro-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5rem);
+  padding-block: clamp(2.5rem, 7vw, 6rem);
+}
+
+.stringer-intro-hero h1 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(2.5rem, 5.2vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: -.04em;
+}
+
+.stringer-intro :is(.stringer-intro-hero, .stringer-intro-section) p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--workshop-muted);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+.stringer-start {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  margin-top: 1.5rem;
+  padding: .75rem 1.25rem;
+  border-radius: var(--radius-control);
+  background: var(--workshop-blue);
+  color: white;
+  font-weight: 650;
+}
+
+.stringer-start:hover { background: #152c69; }
+.stringer-start:active { background: #102457; }
+
+.stringer-intro-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+  gap: clamp(1rem, 4vw, 3rem);
+  padding-block: clamp(1.5rem, 4vw, 2.75rem);
+  border-top: 1px solid var(--workshop-line);
+}
+
+.stringer-intro-section h2 {
+  margin: 0;
+  font-size: clamp(1.375rem, 3vw, 2rem);
+  text-wrap: initial;
+}
+
+.stringer-locker {
+  margin-bottom: clamp(2rem, 6vw, 4rem);
+  padding-inline: clamp(1rem, 4vw, 2.75rem);
+  border: 1px solid var(--workshop-line);
+  border-radius: var(--radius-control);
+  background: #eef1f8;
+}
+
+@media (max-width: 740px) {
+  .stringer-intro-hero, .stringer-intro-section { grid-template-columns: minmax(0, 1fr); }
+}
