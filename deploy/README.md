@@ -41,6 +41,25 @@ Stop with `docker compose --project-directory . --env-file deploy/.env -f deploy
 5. The Compose file binds `web` and `landing` to localhost ports 8080 and 8082, respectively, for self-managed reverse proxies. For Coolify's container-based routing, set `WEB_PORT=0` and `LANDING_PORT=0` in Coolify and keep both bind addresses at `127.0.0.1`. Docker assigns unused loopback ports, avoiding conflicts with Coolify or older containers; route domains to each service's **internal port 80**, not the assigned host port. No Compose edits are needed.
 6. Keep PostgreSQL and Go private; never expose port 5432 or 8081. Configure `AUTH_TRUSTED_PROXY_CIDRS` only to known trusted proxies when needed. Do not use an open wildcard range.
 
+### Verify the release after deploying
+
+For builds in Coolify, set `VITE_RELEASE` as a build-time variable with the
+value `$SOURCE_COMMIT`. In **Advanced → Build**, set **Source commit availability**
+to **Available during build**. GitHub's prebuilt images already pass the commit
+to the frontend build. [Coolify environment variables](https://coolify.io/docs/applications/configuration/environment-variables)
+
+From the repository root, run the check with the full commit SHA shown for the
+intended deployment:
+
+```sh
+python3 scripts/check-hosted-release.py <commit-sha>
+```
+
+The check verifies both HTTPS routes, confirms the API can reach PostgreSQL,
+and compares the expected SHA with the one embedded in the marketplace HTML.
+Run it again after rolling back to a known release. Only roll back the app once
+you have confirmed the previous release works with the database's current schema.
+
 ### Preview access and provider settings
 
 A preview subdomain still needs access control if it is private. If the preview is private, put it behind proxy basic authentication or another access gateway. Keep Twilio and Stripe disabled or strictly in sandbox mode. Do not accept real transactions or personal data until the relevant flows and policies are ready. The main-domain landing page does not need these integrations.

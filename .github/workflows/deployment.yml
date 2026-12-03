@@ -6,6 +6,7 @@ on:
       - 'backend/**'
       - 'frontend/**'
       - 'deploy/**'
+      - 'scripts/check-hosted-release.py'
       - '.github/workflows/deployment.yml'
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - 'backend/**'
       - 'frontend/**'
       - 'deploy/**'
+      - 'scripts/check-hosted-release.py'
       - '.github/workflows/deployment.yml'
 
 permissions:
@@ -25,6 +27,7 @@ jobs:
     env:
       COMPOSE_FILE: deploy/compose.yml
       COMPOSE_PROJECT_NAME: restringing-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      VITE_RELEASE: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,16 +53,13 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/health > /tmp/api-health.json; then
+            if curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/ready > /dev/null; then
               break
             fi
             sleep 2
           done
-          grep -q '"status":"ok"' /tmp/api-health.json
-          curl --fail --silent --show-error http://127.0.0.1:8080/ -o /tmp/preview.html
-          grep -qi '<html' /tmp/preview.html
-          curl --fail --silent --show-error http://127.0.0.1:8082/ -o /tmp/landing.html
-          grep -q 'Your next restring' /tmp/landing.html
+          python3 scripts/check-hosted-release.py "$VITE_RELEASE" \
+            --preview http://127.0.0.1:8080 --landing http://127.0.0.1:8082
           curl --silent --show-error http://127.0.0.1:8082/api/v1/health -o /tmp/landing-api-response
           if grep -q '"status":"ok"' /tmp/landing-api-response; then
             echo 'The landing service unexpectedly exposes the API health route.'

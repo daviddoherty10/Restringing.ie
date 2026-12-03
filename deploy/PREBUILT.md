@@ -20,6 +20,8 @@ Do **not** run `docker compose down -v` or delete the PostgreSQL volume. This fi
 
 The `main-amd64` and `main-arm64` tags are mutable. GitHub's image publishing can finish after Coolify receives a push event. **Keep auto-deploy off until an explicit release-trigger integration is added**, and redeploy only after image publishing succeeds. For reproducibility, use the exact release commit SHA tag (with `-amd64` for x86 or `-arm64` for ARM) in `IMAGE_TAG` once all four images are published.
 
+After deploying the image tag, [verify the served release](README.md#verify-the-release-after-deploying) using its commit SHA without the architecture suffix.
+
 Nothing is enabled for Twilio or Stripe by switching Compose files; keep them disabled until configured.
 Use an empty `BILLING_PROVIDER` until all Stripe sandbox settings are present;
 `BILLING_PROVIDER=stripe` with incomplete settings prevents the API from starting.
