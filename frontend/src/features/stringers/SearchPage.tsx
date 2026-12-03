@@ -40,18 +40,18 @@ export function Directory({embedded = false}: {embedded?: boolean}) {
   const Heading = embedded ? 'h2' : 'h1'
   return <>
     {!embedded&&<div className="workshop-search-band"><form className="marketplace-container marketplace-search" onSubmit={submit}>
-      <label htmlFor="marketplace-location">Search by location or business name</label>
+      <label htmlFor="marketplace-location">Town, Eircode or business name</label>
       <div className="marketplace-search-row"><input ref={locationField} id="marketplace-location" type="search" placeholder="Try Carrickmines or D18" value={input} onChange={e=>setInput(e.target.value)}/><button type="submit">Search <span aria-hidden="true">→</span></button></div>
     </form></div>}
     <section className="marketplace-results" aria-labelledby={embedded ? 'home-directory-title' : 'directory-title'}><div className="marketplace-container">
       <div className="marketplace-toolbar"><Heading id={embedded ? 'home-directory-title' : 'directory-title'}>{heading}</Heading>{!loading&&!error&&<span className="marketplace-results-count">{total} listed</span>}</div>
-      {!embedded&&<details className="directory-filters"><summary>Filters and search area</summary>
+      {!embedded&&<details className="directory-filters"><summary>Filters</summary>
         <label className="marketplace-sort">County <input aria-label="Filter by county" value={county} onChange={e=>{setCounty(e.target.value);setPage(1);setLoading(true)}} placeholder="e.g. Dublin"/></label>
         <div className="marketplace-filters" aria-label="Racket sport">{(['','tennis','badminton','squash'] as Sport[]).map(s=><button type="button" key={s} className={sport===s?'marketplace-filter active':'marketplace-filter'} aria-pressed={sport===s} onClick={()=>{if(s===sport)return;setSport(s);setPage(1);setLoading(true)}}>{s||'All rackets'}</button>)}</div>
-        <p>Direct matches appear first, followed by nearby stringers within roughly 25 km of the town or Eircode district centre. Add a county to distinguish towns with the same name.</p>
+        <p>Results include nearby stringers within roughly 25 km of the town or Eircode district centre.</p>
         <p>Locality and district centres adapted from <a href="https://www.geonames.org/">GeoNames</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
       </details>}
-    {loading?<div role="status" className="marketplace-empty">Loading approved stringers…</div>:error?<div role={embedded?'status':'alert'} className="marketplace-empty"><h3>Marketplace unavailable</h3><p>{error}</p><button onClick={()=>{setLoading(true);setRetry(n=>n+1)}}>Retry</button></div>:items.length===0?<div className="marketplace-empty"><h3>No stringers found</h3><p>Try another town or Eircode, or clear a filter to broaden your search.</p>{!embedded&&<button type="button" onClick={()=>locationField.current?.focus()}>Edit search</button>}</div>:<div className="workshop-results-list">{items.map(item=><SearchResult key={item.id} item={item}/>)}</div>}
+    {loading?<div role="status" className="marketplace-empty">Loading approved stringers…</div>:error?<div role={embedded?'status':'alert'} className="marketplace-empty"><h3>Marketplace unavailable</h3><p>{error}</p><button onClick={()=>{setLoading(true);setRetry(n=>n+1)}}>Retry</button></div>:items.length===0?<div className="marketplace-empty"><h3>No stringers found</h3><p>Try another location or clear a filter.</p>{!embedded&&<button type="button" onClick={()=>locationField.current?.focus()}>Edit search</button>}</div>:<div className="workshop-results-list">{items.map(item=><SearchResult key={item.id} item={item}/>)}</div>}
     {!embedded&&!loading&&!error&&total>12&&<div className="catalogue-pages"><button disabled={page===1} onClick={()=>{setPage(p=>p-1);setLoading(true)}}>Previous</button><span>Page {page} of {Math.ceil(total/12)}</span><button disabled={page*12>=total} onClick={()=>{setPage(p=>p+1);setLoading(true)}}>Next</button></div>}
     {embedded&&<p className="directory-more"><a className="text-link" href="/search">Browse all stringers</a></p>}
     </div></section></>

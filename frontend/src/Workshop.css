@@ -21,7 +21,6 @@
     repeating-linear-gradient(0deg, transparent 0 5px, currentColor 5px 7px);
   transform: skew(-13deg) rotate(-5deg);
 }
-.workshop .legacy-mark { display: none; }
 .workshop :is(.logo-mark, .marketplace-brand-icon) { background: transparent; padding: 0; color: var(--market-focus); }
 .workshop .marketplace-brand-icon .workshop-mark { color: inherit; }
 .workshop :is(.logo-domain, .marketplace-brand-domain) { color: inherit; }
@@ -128,6 +127,7 @@
 .workshop .marketplace-toolbar :is(h1,h2) { margin: 0; font-size: clamp(2rem, 3.25vw, 2.875rem); overflow-wrap: anywhere; }
 .workshop .marketplace-results-count { flex-shrink: 0; color: var(--market-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .directory-filters { margin-bottom: .75rem; }
+.directory-filters summary { width: fit-content; cursor: pointer; font-size: .875rem; }
 .directory-filters p { max-width: 68ch; color: var(--market-muted); }
 .directory-filters a, .directory-detail a { text-decoration: underline; text-underline-offset: .15em; }
 .directory-filters .marketplace-sort { width: min(100%, 20rem); }
@@ -148,7 +148,6 @@
 .workshop-result p { margin: .25rem 0 0; color: var(--market-muted); font-size: .875rem; }
 .workshop-listing-meta { display: grid; gap: .125rem; font-variant-numeric: tabular-nums; }
 .workshop-listing-meta span { color: var(--market-muted); font-size: .875rem; }
-.workshop-result .marketplace-profile-link { margin: 0; width: fit-content; color: var(--plum); background: transparent; padding-inline: 0; text-decoration: underline; text-underline-offset: .2em; }
 .directory-detail { grid-column: 1 / -1; }
 .directory-detail summary { width: fit-content; cursor: pointer; color: var(--market-muted); font-size: .875rem; }
 .directory-detail[open] { background: var(--market-soft); padding: 0 .875rem .875rem; border-radius: var(--radius-control); }

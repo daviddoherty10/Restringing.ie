@@ -1,4 +1,4 @@
-.guided-finder{min-width:0;margin-bottom:20px}.guided-finder .finder-launch{margin-top:0;text-align:left}.guided-finder .finder{margin-top:0}.guided-setup-card{padding:18px 0;border-top:1px solid var(--market-line);overflow-wrap:anywhere}.guided-setup-card h4{font-size:18px;margin:8px 0}.guided-setup-card p,.guided-setup-card li{font-size:13px;line-height:1.65}.guided-setup-card ul{padding-left:20px}.guided-setup-card details{margin:16px 0}.guided-setup-card summary,.booking-manual>summary,.booking-technical>summary{cursor:pointer;color:var(--plum-hover);font-weight:800;line-height:1.6}.guided-setup-price{font-weight:850;color:#174b32}.guided-setup-card .finder-submit{margin-top:12px;width:100%}.booking-manual,.booking-technical{min-width:0;margin:18px 0}.booking-manual>summary,.booking-technical>summary{margin-bottom:18px}.booking-guided-ready{padding:16px;border:1px solid #b2d5a7;background:var(--market-soft);border-radius:6px}.booking-guided-ready p{font-size:13px;line-height:1.6}
+.guided-finder{min-width:0;margin-bottom:20px}.guided-finder .finder{margin-top:0}.guided-setup-card{padding:18px 0;border-top:1px solid var(--market-line);overflow-wrap:anywhere}.guided-setup-card h4{font-size:18px;margin:8px 0}.guided-setup-card p,.guided-setup-card li{font-size:13px;line-height:1.65}.guided-setup-card ul{padding-left:20px}.guided-setup-card details{margin:16px 0}.guided-setup-card summary,.booking-manual>summary,.booking-technical>summary{cursor:pointer;color:var(--plum-hover);font-weight:800;line-height:1.6}.guided-setup-price{font-weight:850;color:#174b32}.guided-setup-card .finder-submit{margin-top:12px;width:100%}.booking-manual,.booking-technical{min-width:0;margin:18px 0}.booking-manual>summary,.booking-technical>summary{margin-bottom:18px}.booking-guided-ready{padding:16px;border:1px solid #b2d5a7;background:var(--market-soft);border-radius:6px}.booking-guided-ready p{font-size:13px;line-height:1.6}
 
 .finder-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;padding:0;margin:24px 0;font-size:.8125rem;line-height:1.5;color:var(--plum)}
 .finder-overview li{display:flex;align-items:flex-start;gap:8px}
@@ -8,7 +8,7 @@
 .goal-options>p{font-size:.875rem;line-height:1.6;color:var(--market-muted);margin:8px 0 16px}
 .goal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .goal-option{position:relative;display:grid;align-content:start;gap:6px;padding:16px;border:1px solid var(--market-border);border-radius:10px;background:#fff;color:var(--plum-hover);cursor:pointer;transition:background-color 160ms ease,border-color 160ms ease;min-width:0}
-.goal-option input{position:absolute;top:16px;right:16px;width:20px;height:20px;accent-color:var(--plum);margin:0}
+.goal-option input{position:absolute;top:16px;right:16px;width:24px;height:24px;accent-color:var(--plum);margin:0}
 .goal-option strong{font-size:1rem}
 .goal-option>span{font-size:.8125rem;line-height:1.6;color:var(--market-muted)}
 .goal-option:hover{border-color:var(--market-focus);background:var(--market-paper)}
@@ -46,3 +46,23 @@
 }
 .guided-setup-comparison .guided-setup-card { min-width: 0; }
 .guided-setup-comparison .setup-explainer { flex-direction: column; }
+
+.finder-launch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 3rem;
+  margin-bottom: 1.5rem;
+  padding: .875rem 1rem;
+  border: 1px solid var(--market-border);
+  border-radius: var(--radius-control);
+  background: var(--market-soft);
+  color: var(--plum);
+  text-align: left;
+  font-weight: 750;
+}
+.finder-launch:not(:disabled):hover,
+.finder-launch[aria-expanded=true] { border-color: var(--plum); background: var(--market-search); }
+.finder-launch:disabled { opacity: .6; }
