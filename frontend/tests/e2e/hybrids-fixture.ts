@@ -99,8 +99,7 @@ export async function hybridsAPI(page: Page) {
         m = catalogue.find((v) => v.id === b.variant_id)!,
         c = catalogue.find((v) => v.id === b.crosses_variant_id)
       const breakdown: S['PriceLine'][] = [
-        { code: 'labour', label: 'Restringing labour', amount_cents: 1500 },
-        { code: 'knots', label: 'Four-knot stringing', amount_cents: 100 },
+        { code: 'labour', label: 'Restringing labour', amount_cents: d.service.labour_cents },
         ...(b.string_source === 'customer'
           ? [
               {

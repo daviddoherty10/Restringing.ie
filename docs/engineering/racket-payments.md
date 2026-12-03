@@ -19,7 +19,9 @@ A stringer records cash or card received only after accepting the booking. This
 records payment separately from fulfilment and does not operate a card terminal.
 Older cash bookings and their receipt endpoint retain their existing meaning.
 
-For online bookings, customers continue from their order to Stripe-hosted Checkout.
+For online bookings, the booking page creates an unpaid order and opens Stripe-hosted
+Checkout. If Checkout fails to open, customers can try again from the booking page
+or continue from the existing order.
 The server uses the saved EUR order total and connected account. It takes no
 transaction fee. Business subscriptions remain a separate Stripe integration.
 

@@ -362,6 +362,7 @@ export default function BookingPreview({id}:{id:string}){
    {quote&&!orderID&&<>
     <div className="booking-reviewed">
      <h3>Your quote</h3>
+     {estimate!==null&&estimate!==quote.total_cents&&<p role="status">The checked total differs from the {eur(estimate)} estimate. Review the updated total before confirming.</p>}
      {quote.configuration?.grip_snapshot&&<p className="booking-grip-quoted">Quoted grip: {quote.configuration.grip_snapshot} (fitting included)</p>}
      {quote.configuration?.express&&<p className="booking-express-quoted">Quoted express turnaround: {quote.configuration.express_turnaround_snapshot}</p>}
      {quote.breakdown.map(line=><div className="booking-summary-line" key={line.code}><span>{line.label}</span><strong>{eur(line.amount_cents)}</strong></div>)}

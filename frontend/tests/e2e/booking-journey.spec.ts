@@ -47,5 +47,10 @@ test('phone booking leads with setup choices and recovers from an empty string s
   await expect(price).toBeVisible()
   await page.getByRole('button', { name: /Preview String 02/ }).click()
   await expect(estimate.getByText('€29.52', { exact: true })).toBeVisible()
-  await expect(summary.getByRole('button', { name: 'Request quote' })).toBeEnabled()
+  fixture.service.labour_cents = 1600
+  await summary.getByRole('button', { name: 'Request quote' }).click()
+  await expect(summary.getByText('The checked total differs from the €29.52 estimate. Review the updated total before confirming.')).toBeVisible()
+  await expect(estimate.getByText('€30.52', { exact: true })).toBeVisible()
+  await expect(summary.getByRole('button', { name: 'Confirm booking', exact: true })).toBeEnabled()
+  expect(fixture.requests).toHaveLength(0)
 })
