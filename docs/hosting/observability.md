@@ -123,6 +123,23 @@ entry with its response request ID, and send test notifications. Rehearse databa
 outages only in an isolated test environment. Backup completion alerts are not a
 substitute for a restore test.
 
+### Database outage and recovery rehearsal
+
+In a disposable Compose project, check `/api/v1/ready` through the web service,
+stop only the `db` service, and check both endpoints again. Expect `/health` to
+return HTTP 200 and `/ready` to return HTTP 503 with `not_ready`. Match the
+`X-Request-ID` response header to the `http_request` error in the API logs.
+Start `db` and confirm readiness returns to HTTP 200 while the same API container
+continues running.
+
+On 3 December 2026, Codex ran this rehearsal on PostgreSQL 17 in an isolated
+Docker stack. Both statuses matched, the response request ID matched the API
+error, and the synthetic query value was absent from both API and web logs.
+Readiness returned to HTTP 200 about two seconds of restarting PostgreSQL, with
+no API restart. Hosted alert delivery still needs a separate test.
+
+### PostHog and SMS verification
+
 PostHog's project is configured and a sanitized local browser event was accepted
 by EU ingestion and grouped into a
 [synthetic verification issue](https://eu.posthog.com/project/353943/error-tracking/01a1e913-b85e-7990-8dbb-036a96f3274b).
