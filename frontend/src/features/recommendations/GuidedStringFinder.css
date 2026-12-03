@@ -8,7 +8,7 @@
 .goal-options>p{font-size:.875rem;line-height:1.6;color:var(--market-muted);margin:8px 0 16px}
 .goal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .goal-option{position:relative;display:grid;align-content:start;gap:6px;padding:16px;border:1px solid var(--market-border);border-radius:10px;background:#fff;color:var(--plum-hover);cursor:pointer;transition:background-color 160ms ease,border-color 160ms ease;min-width:0}
-.goal-option input{position:absolute;top:16px;right:16px;width:20px;height:20px;accent-color:var(--plum);margin:0}
+.goal-option input{position:absolute;top:16px;right:16px;width:24px;height:24px;accent-color:var(--plum);margin:0}
 .goal-option strong{font-size:1rem}
 .goal-option>span{font-size:.8125rem;line-height:1.6;color:var(--market-muted)}
 .goal-option:hover{border-color:var(--market-focus);background:var(--market-paper)}

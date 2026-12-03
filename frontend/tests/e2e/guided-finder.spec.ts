@@ -206,6 +206,7 @@ test('illustrated goals support keyboard choices, reduced motion and readable mo
   expect(f.answers[0].preferences?.comfort).toBe(5)
   await expect(page.getByText('One string, in both directions', { exact: true })).toBeVisible()
   await expect(page.getByText('Crosses (horizontal): the same string', { exact: true })).toBeVisible()
+  await options.scrollIntoViewIfNeeded()
   const audit = await new AxeBuilder({ page }).include('.guided-finder').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
   expect(audit.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.failureSummary) }))).toEqual([])
   await page.locator('.goal-grid').screenshot({ path: `/tmp/restringing-visual-finder-${test.info().project.name}.png` })
