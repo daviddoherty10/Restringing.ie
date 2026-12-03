@@ -57,8 +57,44 @@ python3 scripts/check-hosted-release.py <commit-sha>
 
 The check verifies both HTTPS routes, confirms the API can reach PostgreSQL,
 and compares the expected SHA with the one embedded in the marketplace HTML.
-Run it again after rolling back to a known release. Only roll back the app once
-you have confirmed the previous release works with the database's current schema.
+
+### Rehearse a rollback
+
+Before a migration release, record the current commit, the exact web and API
+images, the newest applied migration and the latest verified database backup.
+Keep the previous images available. Use a disposable copy of the database to
+rehearse the same release pair before switching the hosted services.
+
+1. Deploy the new release and confirm its migrations and release check pass.
+2. Replace only the web and API containers with the previous images. Keep the
+   database volume and migration service in place. In a local Compose rehearsal,
+   this is `docker compose up -d --no-deps --force-recreate --no-build api web`
+   with the previous app images selected and the same Compose project.
+3. Check that the migration version stayed the same. Verify the served web
+   release, API readiness, a signed-in customer's existing orders and a stringer's
+   inventory. For an older build without a commit marker, compare the served HTML
+   and asset references with what you recorded before upgrading.
+4. Restore the newer app images and repeat the checks. Record the time from the
+   rollback switch to a working release and any differences in order or stock data.
+
+Treat a whole-stack redeploy of an older Coolify release as a separate operation.
+It can also replace and rerun the migration container. If the old application
+cannot work with the current schema, or Coolify cannot switch the app images
+independently, keep bookings paused and deploy a forward fix. Handle a database
+restore through the [recovery procedure](../docs/hosting/backup-recovery.md).
+
+#### Local rehearsal on 3 December 2026
+
+Codex started release [`3032018`](https://github.com/daviddoherty10/Restringing.ie/commit/30320188ff641bac32aa68b4724e3b1a1df68ba4)
+on PostgreSQL 17.12 at schema version 26, then deployed
+[`c0d1c2a`](https://github.com/daviddoherty10/Restringing.ie/commit/c0d1c2afdbc9bcb26f63888bbd62962eed44f044)
+and applied migration 27. The older web and API images ran on schema 27 and
+the newer images were then restored. Both routes, database readiness, signed-in
+order history and public inventory passed at each stage. The database and
+migration containers stayed in place during the app switches. Checksums matched
+for all 8 demo orders, 192 stock lots and 8 stock reservations after the rehearsal.
+The rollback switch and read checks took about one second with the images
+already built locally.
 
 ### Preview access and provider settings
 
