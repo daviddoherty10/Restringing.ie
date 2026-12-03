@@ -15,7 +15,7 @@ import TraderPage from './features/compliance/TraderPage'
 import PrivacyPage from './features/compliance/PrivacyPage'
 import LegalAdministration from './features/compliance/LegalAdministration'
 import SiteHeader from './components/layout/SiteHeader'
-import SearchPage from './features/stringers/SearchPage'
+import SearchPage, { Directory } from './features/stringers/SearchPage'
 import ForStringersPage from './features/stringers/ForStringersPage'
 import ProfilePage from './features/stringers/ProfilePage'
 import BookingPreview from './features/bookings/BookingPreview'
@@ -84,20 +84,25 @@ function App() {
         <section className="hero-section">
           <div className="container hero-layout">
             <div className="hero-copy">
-              <h1>Find a racket stringer near you</h1>
-              <p className="hero-lead">Find local restringing for tennis, badminton and squash.</p>
-              <form className="search-form" onSubmit={handleSearch}>
-                <label className="search-label" htmlFor="location">Town, city or Eircode</label>
-                <div className="search-controls">
-                  <input id="location" type="search" placeholder="e.g. Carrickmines" value={location} onChange={(event) => setLocation(event.target.value)} />
-                  <button type="submit">Find a stringer</button>
-                </div>
-                {searchMessage && <p className="search-message" role="status">{searchMessage}</p>}
-              </form>
+              <h1>Find your local<br /><em>racket stringer.</em></h1>
+              <p className="hero-lead">Compare strings, prices and turnaround for your next restring.</p>
             </div>
             <img className="workshop-photo" src="/stringing-workbench.webp" width="1200" height="900" alt="" fetchPriority="high" />
           </div>
         </section>
+
+        <div className="workshop-search-band">
+          <form className="container search-form" onSubmit={handleSearch}>
+            <label className="search-label" htmlFor="location">Town or Eircode</label>
+            <div className="search-controls">
+              <input id="location" type="search" placeholder="Try Carrickmines or D18" value={location} onChange={(event) => setLocation(event.target.value)} />
+              <button type="submit">Search <Arrow /></button>
+            </div>
+            {searchMessage && <p className="search-message" role="status">{searchMessage}</p>}
+          </form>
+        </div>
+
+        <Directory embedded />
 
         <section id="how-it-works" className="section steps-section">
           <div className="container">

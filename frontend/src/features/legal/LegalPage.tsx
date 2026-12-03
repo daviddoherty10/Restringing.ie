@@ -46,7 +46,7 @@ const pages: Record<LegalKey, { title: string; sections: { title: string; body: 
 }
 export default function LegalPage({ page }: { page: LegalKey }) {
   const info = pages[page]
-  return <div className="marketplace"><MarketplaceHeader /><main id="main-content" tabIndex={-1} className="marketplace-container" style={{maxWidth: '820px', paddingTop: '2rem', paddingBottom: '4rem'}}>
+  return <div className="marketplace"><MarketplaceHeader /><main id="main-content" tabIndex={-1} className="marketplace-container legal-reading" style={{maxWidth: '820px', paddingTop: '2rem', paddingBottom: '4rem'}}>
     <p className="marketplace-kicker">LEGAL INFORMATION — PRE-LAUNCH DRAFT</p>
     <h1>{info.title}</h1>
     <p role="status"><strong>Draft for review:</strong> This page is an engineering placeholder, not a final legal notice or agreement. Required operator details and legal terms are still being confirmed. Do not launch public bookings until approved notices and checkout disclosures are in place.</p>

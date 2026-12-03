@@ -11,7 +11,7 @@ import { watchForLogout } from './lib/booking-draft'
 
 watchForLogout()
 
-const app = <><a className="skip-link" href="#main-content">Skip to main content</a><App /></>
+const app = <div className="workshop"><a className="skip-link" href="#main-content">Skip to main content</a><App /></div>
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

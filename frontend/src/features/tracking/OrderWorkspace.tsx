@@ -362,35 +362,6 @@ export default function OrderWorkspace({
           </div>
         )}
       </section>
-      <section className="tracking-card" aria-label="Order progress">
-        <ol className="tracking-stages">
-          {stages.map((s, i) => {
-            const done = i < reached || order.status === 'completed',
-              current = !cancelled && s.status === order.status
-            const event = order.events?.find((e) => e.to_status === s.status)
-            return (
-              <li
-                key={s.status}
-                className={`${done ? 'stage-done ' : ''}${current ? 'stage-current' : ''}`}
-                aria-current={current ? 'step' : undefined}
-              >
-                <span className="stage-marker" aria-hidden="true">
-                  {done ? '✓' : String(i + 1).padStart(2, '0')}
-                </span>
-                <div>
-                  <strong>{s.title}</strong>
-                  {event && (
-                    <time dateTime={event.created_at}>
-                      {dateTime(event.created_at)}
-                    </time>
-                  )}
-                  {cancelled && i > reached && <small>Not reached</small>}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
       {live.error && (
         <div className="tracking-card" role="alert">
           <p>
@@ -500,6 +471,35 @@ export default function OrderWorkspace({
           </section>
         </div>
       )}
+      <section className="tracking-card" aria-label="Order progress">
+        <ol className="tracking-stages">
+          {stages.map((s, i) => {
+            const done = i < reached || order.status === 'completed',
+              current = !cancelled && s.status === order.status
+            const event = order.events?.find((e) => e.to_status === s.status)
+            return (
+              <li
+                key={s.status}
+                className={`${done ? 'stage-done ' : ''}${current ? 'stage-current' : ''}`}
+                aria-current={current ? 'step' : undefined}
+              >
+                <span className="stage-marker" aria-hidden="true">
+                  {done ? '✓' : String(i + 1).padStart(2, '0')}
+                </span>
+                <div>
+                  <strong>{s.title}</strong>
+                  {event && (
+                    <time dateTime={event.created_at}>
+                      {dateTime(event.created_at)}
+                    </time>
+                  )}
+                  {cancelled && i > reached && <small>Not reached</small>}
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
       {order.status === 'completed' && tracking?.is_customer && <OrderReview key={`review:${order.id}`} order={order.id} />}
       <Conversation key={order.id} orderID={order.id} />
     </div>
