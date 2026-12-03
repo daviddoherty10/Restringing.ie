@@ -9,7 +9,7 @@ async function setup(page: Page) {
   await page.getByRole('button', { name: /Preview String 01/ }).click()
 }
 const review = (page: Page) =>
-  page.getByRole('button', { name: /Request quote/ })
+  page.getByRole('heading', { name: 'Price breakdown', exact: true })
 test('both supported knot choices are visible and two knots can be quoted', async ({
   page,
 }) => {
@@ -23,8 +23,8 @@ test('both supported knot choices are visible and two knots can be quoted', asyn
   await expect(
     page.getByRole('button', { name: '2 knots', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true')
-  await review(page).click()
-  expect(f.quotes[0].configuration.knots).toBe(2)
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration.knots).toBe(2)
   await page
     .getByRole('radio', {
       name: 'Hybrid — choose mains and crosses',
@@ -84,8 +84,8 @@ test('pound tensions are quoted exactly, survive reload, and clear when units ch
   await page.getByRole('checkbox', { name: 'Use separate crosses tension', exact: true }).check()
   await page.getByRole('textbox', { name: 'Crosses tension (lb)', exact: true }).fill('47')
   await expect(page.getByText('48.33 / 47 lb', { exact: true })).toBeVisible()
-  await review(page).click()
-  expect(f.quotes[0].configuration).toMatchObject({
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({
     mains_tension_centi_kg: 0,
     crosses_tension_centi_kg: 0,
     mains_tension_centi_lb: 4833,
@@ -94,12 +94,12 @@ test('pound tensions are quoted exactly, survive reload, and clear when units ch
   await page.reload()
   await expect(unit).toHaveValue('lb')
   await expect(mains).toHaveValue('48.33')
-  await expect(review(page)).toBeEnabled()
+  await expect(review(page)).toBeVisible()
   await mains.fill('200')
-  await expect(review(page)).toBeDisabled()
+  await expect(review(page)).toHaveCount(0)
   await unit.selectOption('kg')
   await expect(page.getByRole('textbox', { name: 'Mains tension (kg)', exact: true })).toHaveValue('')
-  await expect(review(page)).toBeDisabled()
+  await expect(review(page)).toHaveCount(0)
   await page.setViewportSize({ width: 320, height: 740 })
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
@@ -121,12 +121,12 @@ test('choosing different saved rackets restores their own string and tension', a
   await saved.selectOption('adult')
   await expect(page.getByLabel('Racket details (optional)')).toHaveValue('My Blade')
   await expect(page.getByText('49 / 48 lb', { exact: true })).toBeVisible()
-  await review(page).click()
-  expect(f.quotes[0].configuration).toMatchObject({ racket_details: 'My Blade', variant_id: f.variants[0].id, mains_tension_centi_lb: 4900 })
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({ racket_details: 'My Blade', variant_id: f.variants[0].id, mains_tension_centi_lb: 4900 })
   await saved.selectOption('junior')
   await expect(page.getByLabel('Racket details (optional)')).toHaveValue('Family junior racket')
   await expect(page.getByLabel('Tension guide')).toHaveValue('estimate')
-  await review(page).click()
-  expect(f.quotes[1].configuration).toMatchObject({ racket_details: 'Family junior racket', variant_id: f.variants[1].id, tension_pending: true })
-  expect(f.quotes[1].configuration.mains_tension_centi_lb).toBeUndefined()
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({ racket_details: 'Family junior racket', variant_id: f.variants[1].id, tension_pending: true })
+  expect(f.quotes.at(-1)!.configuration.mains_tension_centi_lb).toBeUndefined()
 })

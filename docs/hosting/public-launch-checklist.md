@@ -10,9 +10,9 @@ Use this list before opening paid bookings on the public domain. Record the date
 
 ## 2. Finish the booking and payment flow
 
-- [ ] **Make the server price available during setup.**
+- [x] **Make the server price available during setup.**
   - [x] Show an estimate as the player changes strings and extras. If the server quote differs, show the new total for review before the player confirms. Verified by Codex on 3 December 2026 in the [desktop and mobile booking tests](../../frontend/tests/e2e/booking-journey.spec.ts).
-  - [ ] Fetch the server price during setup and remove the manual quote step. Verify the response when stock changes before checkout.
+  - [x] Check the server price automatically for signed-in players and remove the manual quote step. On 3 December 2026, Codex verified on [desktop and mobile](../../frontend/tests/e2e/booking-journey.spec.ts) that sold-out stock blocks booking and that players must review a changed total before confirming again.
 - [ ] **Confirm only after verified payment.**
   - [x] Send players who choose online payment directly to Stripe Checkout. If checkout fails to open, let the player retry on the same booking. Verified by Codex on 3 December 2026 in the [desktop and mobile payment tests](../../frontend/tests/e2e/racket-payments.spec.ts) with a simulated Stripe handoff.
   - [ ] Require online payment at launch. Confirm the booking and notify the stringer only after payment is verified.

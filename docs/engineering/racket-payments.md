@@ -13,7 +13,8 @@ or open Stripe onboarding. Existing businesses default to onsite cash.
 ## Booking and payment records
 
 Customers see only the available options. Their selection is part of the server
-quote, saved draft and order. Changing it requires a new quote. Onsite bookings
+quote, saved draft and order. For signed-in customers, changes to a valid setup
+automatically trigger a new price and availability check before confirmation. Onsite bookings
 save which tenders were offered, so later settings changes do not rewrite history.
 A stringer records cash or card received only after accepting the booking. This
 records payment separately from fulfilment and does not operate a card terminal.

@@ -67,7 +67,7 @@ test('enforced disclosures block unchecked acceptance and collect early choices 
   await openManualStrings(page)
   await page.getByRole('checkbox', {name: 'I know my tension', exact: true}).check()
   await page.getByRole('button', { name: /Preview String 01/ }).click()
-  await page.getByRole('button', { name: /Request quote/ }).click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   const book = page.getByRole('button', {
     name: 'TEST place order',
     exact: true,
