@@ -453,6 +453,11 @@ func (s *Store) reconcileRacketEvent(ctx context.Context, eventID, kind, account
 		if _, e = tx.Exec(ctx, `INSERT INTO order_payment_events(order_id,from_status,to_status,reason) VALUES($1,'unpaid','paid','Online payment confirmed by Stripe')`, id); e != nil {
 			return e
 		}
+		if o.Status == "placed" && !o.PaymentReviewRequired {
+			if e = notifyNewOrder(ctx, tx, o); e != nil {
+				return e
+			}
+		}
 	}
 	if _, e = tx.Exec(ctx, `UPDATE order_checkout_attempts SET payment_intent=NULLIF($3,'') WHERE order_id=$1 AND session_id=$2`, id, c.ID, c.PaymentIntent); e != nil {
 		return e
@@ -536,8 +541,10 @@ func (s *Store) recordChargeEvent(ctx context.Context, eventID, kind, account, o
 	if checkout.PaymentIntent != c.PaymentIntent || !validRacketCheckout(checkout, o, s.Payments.Live) {
 		return paymentUnavailable()
 	}
+	reviewRequired := o.PaymentReviewRequired
 	if review != nil {
-		if _, e = tx.Exec(ctx, `UPDATE orders SET payment_review_required=$2 WHERE id=$1`, id, *review); e != nil {
+		reviewRequired = *review
+		if _, e = tx.Exec(ctx, `UPDATE orders SET payment_review_required=$2 WHERE id=$1`, id, reviewRequired); e != nil {
 			return e
 		}
 	}
@@ -546,12 +553,19 @@ func (s *Store) recordChargeEvent(ctx context.Context, eventID, kind, account, o
 		next = "refunded"
 	} else if c.Refunded > 0 {
 		next = "partially_refunded"
+	} else if !checkoutPaid(checkout) {
+		next = o.PaymentStatus
 	}
 	if next != o.PaymentStatus || strings.HasPrefix(kind, "charge.dispute.") {
 		if _, e = tx.Exec(ctx, `UPDATE orders SET payment_status=$2,updated_at=clock_timestamp() WHERE id=$1`, id, next); e != nil {
 			return e
 		}
 		if _, e = tx.Exec(ctx, `INSERT INTO order_payment_events(order_id,from_status,to_status,reason) VALUES($1,$2,$3,$4)`, id, o.PaymentStatus, next, reason); e != nil {
+			return e
+		}
+	}
+	if o.Status == "placed" && checkoutPaid(checkout) && next == "paid" && !reviewRequired && (o.PaymentStatus != "paid" || o.PaymentReviewRequired) {
+		if e = notifyNewOrder(ctx, tx, o); e != nil {
 			return e
 		}
 	}

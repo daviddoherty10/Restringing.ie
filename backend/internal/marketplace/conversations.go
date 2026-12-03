@@ -45,6 +45,10 @@ type NotificationPage struct {
 	UnreadCount int `json:"unread_count"`
 }
 
+func notifyNewOrder(ctx context.Context, db DB, o Order) error {
+	return notifyOrder(ctx, db, o, o.CustomerID, "order:"+o.ID, "new_order", "New restringing booking")
+}
+
 // Both sides are notified except the actor. Recipients are a snapshot of current
 // active, verified members/customers; notification reads recheck order access.
 func notifyOrder(ctx context.Context, db DB, o Order, actor, key, kind, title string) error {
