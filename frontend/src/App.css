@@ -5,7 +5,6 @@
 .nav-inner { min-height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
 .logo { display: inline-flex; gap: 10px; align-items: center; font-size: 22px; letter-spacing: -.9px; font-weight: 800; white-space: nowrap; }
 .logo-mark { background: var(--forest); color: white; width: 34px; height: 34px; display: inline-grid; place-items: center; border-radius: 7px; font-size: 25px; letter-spacing: -3px; padding-right: 3px; }
-.logo-dot { color: var(--lime); }
 .logo-domain { color: #668276; }
 .navigation { display: flex; align-items: center; gap: 36px; font-size: 13px; font-weight: 600; }
 .navigation a:hover, .nav-login:hover { color: #54875f; }
