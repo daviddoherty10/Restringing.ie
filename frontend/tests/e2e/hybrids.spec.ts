@@ -45,6 +45,7 @@ test('hybrid choices survive searches, pages and reload with free mains', async 
   await expect(
     picker(page, 'mains').getByText(/Selected mains: Preview String 01/),
   ).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Review your setup' }).getByText('€22.26', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /Request quote/ }).click()
   expect(f.quotes[0].configuration).toMatchObject({
     hybrid: true,
@@ -315,7 +316,6 @@ test('customer supplied hybrids select global catalogue strings without material
   })
   expect(f.quotes.at(-1)?.breakdown.map((l) => l.code)).toEqual([
     'labour',
-    'knots',
     'own_strings',
   ])
   await page.reload()
