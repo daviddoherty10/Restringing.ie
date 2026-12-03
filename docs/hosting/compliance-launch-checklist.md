@@ -19,7 +19,7 @@ This is a working engineering checklist, not proof of compliance. The site's leg
 - [ ] Conduct accessibility and security checks before deployment.
 
 ## Engineering notes
-Current customer bookings are cash-only; Stripe is used for stringer subscriptions. Do not describe customer bookings as prepaid. A public legal page linking to an incomplete draft is not a substitute for a completed privacy notice. Do not publish the draft as an operative legal agreement.
+The current booking flow supports onsite payments and optional online payment through a stringer’s Stripe account. See [racket payments](../engineering/racket-payments.md) for how payment is recorded and the [public launch to-do list](public-launch-checklist.md) for the planned checkout changes. A public legal page linking to an incomplete draft is not a substitute for a completed privacy notice. Do not publish the draft as an operative legal agreement.
 
 The integration includes server-side checkout records, reviewed privacy requests,
 private trader verification, complaints/reviews and actual cash facts (migrations

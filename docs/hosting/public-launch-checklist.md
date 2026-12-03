@@ -1,0 +1,30 @@
+# Public launch to-do list
+
+Use this list before opening paid bookings on the public domain. Record the date, person responsible and evidence beside each completed item. Passing CI and seeing a page on preview are useful checks. A launch decision also needs a successful rehearsal on the configuration that will serve customers.
+
+## 1. Set the launch scope
+
+- [ ] **Confirm how customers pay.** The current flow supports onsite payment and optional Stripe checkout. The intended launch flow takes payment online before confirming the booking. Agree the cutover for existing orders and stringers who have yet to connect Stripe. [Current payment flow](../engineering/racket-payments.md)
+- [ ] **Confirm business billing.** The agreed pay-as-you-go model is 5% after each stringer's first five completed, paid jobs per Irish calendar month, with a subscription option. Define partial refunds and disputes, the treatment of fully refunded jobs, and when fees are billed. The current allowance counts accepted bookings and can block further bookings. [Current billing rules](../engineering/subscriptions-and-cash.md)
+- [ ] **Decide whether lockers are part of day one.** The business roadmap calls for a controlled trial at one indoor location. If the trial remains a launch requirement, agree the venue and insurance, rehearse lost access, failed handovers and staffed recovery, then finish the trial before advertising locker drop-off. If launching with staffed handover first, confirm every launch listing can explain where to drop off and collect. [Pilot roadmap](../../business/implementation-roadmap.md)
+
+## 2. Finish the booking and payment flow
+
+- [ ] **Make the server price available during setup.** Verify that full-bed strings, both halves of a hybrid, labour and extras total correctly as the player makes changes. Remove the manual quote step from the normal path. If stock or the total changes before checkout, show the revised amount and let the player approve it.
+- [ ] **Confirm only after verified payment.** Send the player directly to Stripe Checkout, reserve stock while checkout is open and release it after verified expiry or cancellation. Test repeated attempts and delayed or duplicate webhooks. Send the stringer a new booking notification only after payment is verified.
+- [ ] **Test fees, cancellations and refunds.** Verify the fifth and sixth qualifying jobs, a month boundary, an active subscription and a fully refunded job. Rehearse a declined paid booking and a card dispute, including how the customer gets a refund and who supports the case. Verify reconciliation in sandbox before switching to live settings.
+- [ ] **Deliver order confirmation by email.** Configure the sender and delivery service, verify the sending domain and test a durable confirmation with the trader details, booking, price and applicable terms. Exercise retries and failed delivery. Confirm what happens when the customer has no email address on file.
+
+## 3. Prepare the launch businesses and support
+
+- [ ] **Onboard the first stringers.** Check public identity and contact details, service prices, stock, turnaround and handover instructions. Verify the review workflow and have each business accept and complete a test booking. Confirm Stripe account readiness for each stringer taking online payments.
+- [ ] **Publish reviewed terms and policies.** Confirm the operator, contracting trader and support contacts. Have the appropriate advisers review the actual booking and payment arrangements, then publish the final notices and activate the reviewed disclosures. Use the [compliance checklist](compliance-launch-checklist.md) for the detailed sign-offs.
+- [ ] **Assign support and incident owners.** Give customers a working help route. Rehearse failed sign-in, a lost or late racket, cancellations, refunds, disputes and a privacy request. Record who responds and how they escalate to the stringer or payment provider.
+
+## 4. Rehearse production and decide whether to open
+
+- [ ] **Verify the production deploy and rollback.** Confirm Coolify serves the intended commit over HTTPS, the correct domain routes reach the marketplace, and the API is ready after migrations. Record the last working release and rehearse rolling back safely with the current database schema. [Deployment guide](../../deploy/README.md)
+- [ ] **Prove backup recovery.** Restore a recent PostgreSQL backup to an isolated environment. Check orders, inventory and catalogue images, and record how long recovery took and how much data could be lost.
+- [ ] **Test monitoring and provider alerts.** Verify uptime and readiness alerts reach a named person. Check sanitized application errors in PostHog, SMS sign-in failures and Stripe webhook delivery. Confirm where to look for deploy, database and payment failures. [Monitoring guide](observability.md)
+- [ ] **Run the launch rehearsal.** On a phone and desktop, sign in, book a full bed and a hybrid, verify the price and payment, receive the confirmation, and track the order through collection. Run the assigned stringer's workflow and check staff and admin permissions. Repeat keyboard and accessibility checks on the launch build.
+- [ ] **Make the go or no-go decision.** Record who approved launch, which stringers are enabled and when the team will check the first real bookings. Agree how to pause new bookings while keeping existing orders accessible if something goes wrong.
