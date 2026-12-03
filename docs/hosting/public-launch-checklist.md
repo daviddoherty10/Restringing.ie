@@ -10,8 +10,13 @@ Use this list before opening paid bookings on the public domain. Record the date
 
 ## 2. Finish the booking and payment flow
 
-- [ ] **Make the server price available during setup.** Verify that full-bed strings, both halves of a hybrid, labour and extras total correctly as the player makes changes. Remove the manual quote step from the normal path. If stock or the total changes before checkout, show the revised amount and let the player approve it.
-- [ ] **Confirm only after verified payment.** Send the player directly to Stripe Checkout, reserve stock while checkout is open and release it after verified expiry or cancellation. Test repeated attempts and delayed or duplicate webhooks. Send the stringer a new booking notification only after payment is verified.
+- [ ] **Make the server price available during setup.**
+  - [x] Show an estimate as the player changes strings and extras. If the server quote differs, show the new total for review before the player confirms. Verified by Codex on 3 December 2026 in the [desktop and mobile booking tests](../../frontend/tests/e2e/booking-journey.spec.ts).
+  - [ ] Fetch the server price during setup and remove the manual quote step. Verify the response when stock changes before checkout.
+- [ ] **Confirm only after verified payment.**
+  - [x] Send players who choose online payment directly to Stripe Checkout. If checkout fails to open, let the player retry on the same booking. Verified by Codex on 3 December 2026 in the [desktop and mobile payment tests](../../frontend/tests/e2e/racket-payments.spec.ts) with a simulated Stripe handoff.
+  - [ ] Require online payment at launch. Confirm the booking and notify the stringer only after payment is verified.
+  - [ ] Verify on the hosted preview that stock stays reserved during checkout and is released on expiry or cancellation. Test repeated attempts and delayed or duplicate webhooks in Stripe sandbox.
 - [ ] **Test fees, cancellations and refunds.** Verify the fifth and sixth qualifying jobs, a month boundary, an active subscription and a fully refunded job. Rehearse a declined paid booking and a card dispute, including how the customer gets a refund and who supports the case. Verify reconciliation in sandbox before switching to live settings.
 - [ ] **Deliver order confirmation by email.** Configure the sender and delivery service, verify the sending domain and test a durable confirmation with the trader details, booking, price and applicable terms. Exercise retries and failed delivery. Confirm what happens when the customer has no email address on file.
 
