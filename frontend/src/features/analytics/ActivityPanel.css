@@ -1,26 +1,26 @@
 .activity-controls {display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
 .activity-controls label {max-width:100%}
 .activity-layout {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:1.5rem}
-.activity-chart {background:var(--activity-surface,#153d32);color:var(--activity-ink,#fff);border-radius:8px;padding:clamp(.85rem,2vw,1.5rem);margin:0;min-width:0}
+.activity-chart {background:var(--activity-surface,var(--plum));color:var(--activity-ink,#fff);border-radius:8px;padding:clamp(.85rem,2vw,1.5rem);margin:0;min-width:0}
 .activity-chart figcaption {display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap}
 .activity-chart figcaption strong {font-size:2.5rem;line-height:1.1}
-.activity-chart figcaption span,.activity-chart small {color:var(--activity-muted,#deebdf)}
+.activity-chart figcaption span,.activity-chart small {color:var(--activity-muted,#f3dbd6)}
 .activity-chart ol,.activity-popular ol {list-style:none;padding:0}
 .activity-chart ol {display:flex;gap:3px;margin:1.5rem 0 .8rem}
 .activity-chart li {flex:1;min-width:0;text-align:center;font-size:clamp(.6rem,1.6vw,.8rem);font-variant-numeric:tabular-nums}
 .activity-track {height:7rem;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid var(--activity-axis,#668278);margin-bottom:5px}
 .activity-track b {font-weight:500;padding-bottom:3px}
-.activity-track i {flex-shrink:1;background:var(--activity-bar,#c6e9a7);width:64%;max-width:48px;border-radius:3px 3px 0 0}
+.activity-track i {flex-shrink:1;background:var(--activity-bar,var(--coral));width:64%;max-width:48px;border-radius:3px 3px 0 0}
 .activity-popular p {font-size:.85rem;color:var(--workshop-muted,#546559)}
-.activity-popular li {border-top:1px solid var(--workshop-line,#dbe6d9)}
-.manage-content .activity-popular button {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:1rem;width:100%;color:var(--workshop-blue,#123c32);background:transparent;border:0;padding:.65rem .4rem}
+.activity-popular li {border-top:1px solid var(--workshop-line,var(--market-line))}
+.manage-content .activity-popular button {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:1rem;width:100%;color:var(--workshop-action,var(--plum));background:transparent;border:0;padding:.65rem .4rem}
 .manage-content .activity-popular button[aria-pressed=true] {background:var(--activity-surface,#edf4e7)}
 @media(max-width:760px){.activity-layout{grid-template-columns:1fr}.activity-controls label{flex:1 1 9rem}}
 
 .workshop-manage .activity-panel {
-  --activity-surface: #eef1f8;
+  --activity-surface: var(--market-soft);
   --activity-ink: var(--workshop-ink);
   --activity-muted: var(--workshop-muted);
-  --activity-axis: #858fa5;
-  --activity-bar: var(--workshop-blue);
+  --activity-axis: #967685;
+  --activity-bar: var(--workshop-action);
 }

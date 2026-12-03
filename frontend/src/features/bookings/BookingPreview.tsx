@@ -335,10 +335,10 @@ export default function BookingPreview({id}:{id:string}){
      {quote.configuration?.grip_snapshot&&<p className="booking-grip-quoted">Quoted grip: {quote.configuration.grip_snapshot} (fitting included)</p>}
      {quote.configuration?.express&&<p className="booking-express-quoted">Quoted express turnaround: {quote.configuration.express_turnaround_snapshot}</p>}
      {quote.breakdown.map(line=><div className="booking-summary-line" key={line.code}><span>{line.label}</span><strong>{eur(line.amount_cents)}</strong></div>)}
-     <div className="booking-total"><span>Total</span><strong>{eur(quote.total_cents)}</strong></div>
      <p>Expires {new Date(quote.expires_at).toLocaleString('en-IE')}</p>
     </div>
     <CheckoutConsent key={quote.id} id={id} locked={!!attempt} changed={setAcceptance} ready={setLegalReady} labelChanged={setLegalSubmitLabel}/>
+    <div className="booking-total"><span>Total</span><strong>{eur(quote.total_cents)}</strong></div>
     <button type="button" className="booking-review-button" disabled={orderBusy||quoteBusy||pendingPrice||(!attempt&&!legalReady)} onClick={submit}>
      {orderBusy?'Submitting…':attempt?'Retry same order request':legalSubmitLabel}
     </button>

@@ -1,11 +1,11 @@
 .order-workspace {
   margin: 30px 0;
-  color: #173c31;
+  color: var(--plum);
 }
 .tracking-hero {
   padding: 42px;
   border-radius: 14px;
-  background: #123d32;
+  background: var(--plum);
   color: #fff;
   overflow-wrap: anywhere;
 }
@@ -16,7 +16,7 @@
   margin: 24px 0 14px;
 }
 .tracking-hero > p {
-  color: #daeadb;
+  color: #f3dbd6;
   line-height: 1.6;
 }
 .tracking-eyebrow {
@@ -27,7 +27,7 @@
 }
 .tracking-live {
   font-size: 12px;
-  color: #c6dfc5;
+  color: #f3dbd6;
 }
 .tracking-section-heading {
   display: flex;
@@ -41,7 +41,7 @@
 }
 .tracking-business {
   display: inline-block;
-  color: #d5f68b;
+  color: var(--coral);
   font-weight: 700;
   margin-top: 12px;
 }
@@ -50,7 +50,7 @@
 }
 .tracking-estimate {
   margin-top: 28px;
-  border-top: 1px solid #668573;
+  border-top: 1px solid #8c697a;
   padding-top: 24px;
   display: grid;
   gap: 10px;
@@ -63,7 +63,7 @@
   font-size: 25px;
 }
 .tracking-estimate small {
-  color: #d6e6d6;
+  color: #f3dbd6;
   line-height: 1.5;
 }
 .tracking-attention {
@@ -82,7 +82,7 @@
 .tracking-card {
   padding: 30px;
   background: #fff;
-  border: 1px solid #dce5da;
+  border: 1px solid var(--market-line);
   border-radius: 12px;
   margin-top: 24px;
   min-width: 0;
@@ -96,11 +96,11 @@
   line-height: 1.65;
 }
 .tracking-card button {
-  border: 1px solid #c4d1bf;
+  border: 1px solid var(--market-line);
   border-radius: 6px;
   padding: 11px 16px;
-  background: #edf3e8;
-  color: #173c31;
+  background: var(--market-soft);
+  color: var(--plum);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -113,11 +113,11 @@
 .tracking-card a:focus-visible,
 .tracking-card input:focus-visible,
 .tracking-card textarea:focus-visible {
-  outline: 3px solid #719046;
+  outline: 3px solid var(--market-focus);
   outline-offset: 3px;
 }
 .tracking-card form > button {
-  background: #173c31;
+  background: var(--plum);
   color: white;
   margin-top: 16px;
 }
@@ -137,7 +137,7 @@
   content: '';
   position: absolute;
   height: 2px;
-  background: #dce5d9;
+  background: var(--market-line);
   top: 19px;
   left: 0;
   right: 0;
@@ -155,8 +155,8 @@
   height: 40px;
   align-items: center;
   justify-content: center;
-  background: #f3f6ef;
-  border: 2px solid #dce5d9;
+  background: var(--market-paper);
+  border: 2px solid var(--market-line);
   border-radius: 50%;
   font-size: 12px;
   font-weight: 700;
@@ -167,10 +167,10 @@
   border-color: #c0d99d;
 }
 .tracking-stages .stage-current .stage-marker {
-  background: #173c31;
+  background: var(--plum);
   color: white;
-  border-color: #173c31;
-  box-shadow: 0 0 0 5px #edf3e8;
+  border-color: var(--plum);
+  box-shadow: 0 0 0 5px var(--market-soft);
 }
 .tracking-stages strong {
   display: block;
@@ -182,7 +182,7 @@
   display: block;
   font-size: 11px;
   line-height: 1.6;
-  color: #637666;
+  color: var(--market-muted);
   margin-top: 6px;
 }
 .tracking-columns {
@@ -197,7 +197,7 @@
 }
 .tracking-details dt {
   font-size: 12px;
-  color: #637666;
+  color: var(--market-muted);
   margin-bottom: 7px;
 }
 .tracking-details dd {
@@ -212,7 +212,7 @@
   overflow-wrap: anywhere;
 }
 .collection-form {
-  border-top: 1px solid #dce5da;
+  border-top: 1px solid var(--market-line);
   margin-top: 24px;
   padding-top: 10px;
 }
@@ -234,14 +234,14 @@
   border-radius: 6px;
   background: #fff;
   font: inherit;
-  color: #173c31;
+  color: var(--plum);
   resize: vertical;
   min-width: 0;
 }
 .tracking-card small {
   display: block;
   font-size: 12px;
-  color: #637666;
+  color: var(--market-muted);
   margin-top: 8px;
   line-height: 1.6;
 }
@@ -269,7 +269,7 @@
 .tracking-updates time,
 .message-list time {
   font-size: 12px;
-  color: #637666;
+  color: var(--market-muted);
 }
 .tracking-updates p {
   margin: 8px 0;
@@ -295,7 +295,7 @@
 }
 .message-list li {
   padding: 18px;
-  background: #f2f5ee;
+  background: var(--market-paper);
   border-radius: 10px;
   max-width: 85%;
   justify-self: start;
@@ -303,7 +303,7 @@
   box-sizing: border-box;
 }
 .message-list .message-own {
-  background: #e8f0dc;
+  background: var(--market-soft);
   justify-self: end;
 }
 .message-list li > div {
@@ -317,10 +317,10 @@
 }
 .conversation > form {
   margin-top: 28px;
-  border-top: 1px solid #dce5da;
+  border-top: 1px solid var(--market-line);
 }
 .tracking-muted {
-  color: #637666;
+  color: var(--market-muted);
 }
 .notification-list {
   display: grid;
@@ -328,7 +328,7 @@
   margin: 30px 0;
 }
 .notification-item {
-  border: 1px solid #dce5da;
+  border: 1px solid var(--market-line);
   border-radius: 10px;
   padding: 22px;
   background: #fff;
@@ -340,19 +340,19 @@
 .notification-item a {
   display: block;
   font-weight: 700;
-  color: #173c31;
+  color: var(--plum);
   margin-bottom: 10px;
 }
 .notification-item time {
   font-size: 12px;
-  color: #637666;
+  color: var(--market-muted);
 }
 .notification-item button {
   margin-left: 15px;
   padding: 8px;
-  border: 1px solid #c4d1bf;
-  background: #edf3e8;
-  color: #173c31;
+  border: 1px solid var(--market-line);
+  background: var(--market-soft);
+  color: var(--plum);
   border-radius: 5px;
 }
 .notification-count {
@@ -361,7 +361,7 @@
   border-radius: 12px;
   padding: 2px 7px;
   background: #d8eeae;
-  color: #173c31;
+  color: var(--plum);
   margin-left: 6px;
 }
 @media (max-width: 800px) {
@@ -437,7 +437,7 @@
   }
 }
 .tracking-latest {
-  border-top: 1px solid #668573;
+  border-top: 1px solid #8c697a;
   margin-top: 24px;
   padding-top: 24px;
 }
@@ -452,6 +452,6 @@
 }
 .tracking-latest time {
   font-size: 12px;
-  color: #d6e6d6;
+  color: #f3dbd6;
 }
 .tracking-express{display:inline-block;max-width:100%;box-sizing:border-box;padding:10px 14px;background:#e4efcb;color:#213e1e;border-radius:7px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}.tracking-hero>.tracking-express{margin-top:24px}

@@ -28,13 +28,13 @@
   margin-top: 1.5rem;
   padding: .75rem 1.25rem;
   border-radius: var(--radius-control);
-  background: var(--workshop-blue);
+  background: var(--workshop-action);
   color: white;
   font-weight: 650;
 }
 
-.stringer-start:hover { background: #152c69; }
-.stringer-start:active { background: #102457; }
+.stringer-start:hover { background: var(--plum-hover); }
+.stringer-start:active { background: var(--plum-hover); }
 
 .stringer-intro-section {
   display: grid;
@@ -55,7 +55,7 @@
   padding-inline: clamp(1rem, 4vw, 2.75rem);
   border: 1px solid var(--workshop-line);
   border-radius: var(--radius-control);
-  background: #eef1f8;
+  background: var(--market-soft);
 }
 
 @media (max-width: 740px) {

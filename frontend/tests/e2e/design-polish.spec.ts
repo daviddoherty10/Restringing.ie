@@ -7,6 +7,7 @@ test('search keeps its current filter responsive and identifies the active desti
  await page.route('**/api/v1/stringers?*',route=>route.fulfill({json:{data:[],page:1,page_size:12,total:0}}))
  await page.goto('/search?location=Carrickmines')
  await expect(page.getByRole('heading',{name:'No stringers found'})).toBeVisible()
+ await page.getByText('Filters and search area',{exact:true}).click()
  await page.getByRole('button',{name:'All rackets',exact:true}).click()
  await expect(page.getByRole('heading',{name:'No stringers found'})).toBeVisible()
  await expect(page.getByText('Loading approved stringers…')).toHaveCount(0)
@@ -59,9 +60,41 @@ test('customers can find directions and contact a stringer from results and prof
  await page.goto('/search?location=D02XY12')
  for (const profile of [false,true]) {
   if (profile) await page.getByRole('link',{name:'View profile'}).click()
+  else await page.locator('.directory-detail summary').click()
   await expect(page.getByText(address,{exact:true})).toBeVisible()
   await expect(page.getByRole('link',{name:'Get directions'})).toHaveAttribute('href','https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(address))
   await expect(page.getByRole('link',{name:/Call \+353/})).toHaveAttribute('href','tel:+35312345678')
   await expect(page.getByRole('link',{name:'workshop@example.invalid'})).toHaveAttribute('href','mailto:workshop@example.invalid')
  }
+})
+
+test('keyboard search opens matching listings and reaches booking from details', async ({page}) => {
+  const fixture = await dashboardAPI(page)
+  const longName = 'Carrickmines Community Racket Workshop and Restringing Service'
+  const shop = { ...fixture.businesses[0], name: longName, area: 'Carrickmines' }
+  const other = { ...fixture.businesses[1], area: 'Sandyford' }
+  await page.route('**/api/v1/stringers?*', route => {
+    const query = new URL(route.request().url()).searchParams.get('q')
+    const data = query === 'Carrickmines' ? [shop, other] : [other]
+    return route.fulfill({ json: { data, total: data.length, page: 1, page_size: 12 } })
+  })
+  await page.route('**/api/v1/stringers/*/services', route => route.fulfill({
+    json: route.request().url().includes(shopID) ? [fixture.service] : [],
+  }))
+  await page.goto('/')
+  const field = page.getByRole('searchbox', { name: 'Town or Eircode' })
+  await field.fill('Carrickmines')
+  await field.press('Enter')
+  await expect(page).toHaveURL('/search?location=Carrickmines')
+  await expect(page.getByRole('heading', { name: 'Stringers near Carrickmines' })).toBeVisible()
+  const matching = page.getByRole('article').filter({ has: page.getByRole('heading', { name: longName }) })
+  await expect(matching.getByText('Labour from €15.00')).toBeVisible()
+  await expect(page.getByRole('article').filter({ hasText: other.name }).getByText(/Labour from/)).toHaveCount(0)
+  const details = matching.getByText('Listing details', { exact: false })
+  await details.focus()
+  await page.keyboard.press('Enter')
+  const book = matching.getByRole('link', { name: 'Book a restring' })
+  await expect(book).toHaveAttribute('href', `/stringers/${shopID}/book`)
+  await expect(matching.getByRole('link', { name: 'View profile' })).toHaveAttribute('href', `/stringers/${shopID}`)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
