@@ -258,6 +258,7 @@ export default function OrderWorkspace({
   const tracking = live.data?.tracking
   const stage = stages.find((s) => s.status === order.status)
   const cancelled = order.status === 'cancelled'
+  const awaitingPayment = order.status === 'placed' && order.payment_method === 'online' && order.payment_status === 'unpaid'
   const reached = cancelled
     ? Math.max(
         0,
@@ -294,12 +295,12 @@ export default function OrderWorkspace({
         <h1 id="tracking-title">
           {cancelled
             ? 'Order cancelled'
-            : (stage?.title ?? 'Track your racket')}
+            : awaitingPayment ? 'Awaiting online payment' : (stage?.title ?? 'Track your racket')}
         </h1>
         <p>
           {cancelled
             ? 'This booking has been cancelled. You can still review its history and contact the stringer below.'
-            : stage?.description}
+            : awaitingPayment ? 'Your stringer can accept this booking once Stripe confirms payment.' : stage?.description}
         </p>
         {tracking && (
           <>
@@ -321,7 +322,7 @@ export default function OrderWorkspace({
                 </p>
               </div>
             )}
-            {!cancelled && order.status !== 'completed' && (
+            {!cancelled && !awaitingPayment && order.status !== 'completed' && (
               <div className="tracking-estimate">
                 <span>
                   {order.status === 'ready'

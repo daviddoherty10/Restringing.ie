@@ -32,9 +32,15 @@ page cannot mark it paid. Checkout retries reuse a persisted attempt and provide
 idempotency key. Expired sessions can be replaced; an ambiguous attempt that
 outlives its expiry needs support reconciliation before another payment is opened.
 
-An unpaid online booking cannot start stringing. Cancellation expires an open
-checkout before releasing stock; a completed asynchronous payment must settle
-before cancellation. Cancellation does not itself refund a payment.
+The workshop can accept an online booking or start stringing only when Stripe
+has verified payment and there is no payment review outstanding. The new-booking
+notification is sent when the order first becomes eligible for acceptance. A
+delayed or repeated webhook does not send the same notification again. Onsite
+bookings still notify the stringer when the order is placed.
+
+Cancellation expires an open checkout before releasing stock. A completed
+asynchronous payment must settle before cancellation. Cancellation does not
+itself refund a payment.
 
 ## Refunds and disputes
 

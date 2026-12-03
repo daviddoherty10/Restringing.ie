@@ -20,12 +20,13 @@ type fakeRacketPayments struct {
 	account         PaymentAccount
 	session         RacketCheckout
 	charge          RacketCharge
+	disputeStatus   string
 	keys            []string
 	fail            bool
 }
 
 func newPaymentProvider() *fakeRacketPayments {
-	p := &fakeRacketPayments{}
+	p := &fakeRacketPayments{disputeStatus: "needs_response"}
 	p.account.ID = "acct_stringer"
 	p.account.Configuration.Merchant.Capabilities.CardPayments.Status = "active"
 	return p
@@ -71,7 +72,7 @@ func (p *fakeRacketPayments) Charge(context.Context, string, string) (RacketChar
 	return p.charge, nil
 }
 func (p *fakeRacketPayments) Dispute(context.Context, string, string) (RacketDispute, error) {
-	return RacketDispute{Charge: "ch_racket", Status: "needs_response"}, nil
+	return RacketDispute{Charge: "ch_racket", Status: p.disputeStatus}, nil
 }
 func paymentFixture(t *testing.T) (*fixture, *fakeRacketPayments) {
 	f := newFixture(t)
@@ -83,6 +84,7 @@ func paymentFixture(t *testing.T) (*fixture, *fakeRacketPayments) {
 	return f, p
 }
 func onlineOrder(t *testing.T, f *fixture) Order {
+	t.Helper()
 	b := f.booking
 	b.PaymentMethod = "online"
 	q, e := f.store.CreateQuote(context.Background(), f.customer, f.shop.ID, b)
@@ -94,6 +96,14 @@ func onlineOrder(t *testing.T, f *fixture) Order {
 		t.Fatal(e)
 	}
 	return o
+}
+func wantNewOrderNotifications(t *testing.T, f *fixture, orderID string, want int) {
+	t.Helper()
+	var count int
+	err := f.store.Pool.QueryRow(context.Background(), `SELECT count(*) FROM notifications WHERE order_id=$1 AND kind='new_order'`, orderID).Scan(&count)
+	if err != nil || count != want {
+		t.Fatalf("new-order notifications = %d, want %d (error %v)", count, want, err)
+	}
 }
 func racketEvent(f *fixture, eventID, kind, account, object string) *httptest.ResponseRecorder {
 	raw := fmt.Sprintf(`{"id":"%s","type":"%s","account":"%s","livemode":false,"data":{"object":{"id":"%s"}}}`, eventID, kind, account, object)
@@ -158,6 +168,7 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 	f, p := paymentFixture(t)
 	ctx := context.Background()
 	o := onlineOrder(t, f)
+	wantNewOrderNotifications(t, f, o.ID, 0)
 	if _, e := f.store.StartOrderPayment(ctx, f.other, o.ID); e == nil {
 		t.Fatal("foreign checkout")
 	}
@@ -178,15 +189,8 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 	if e != nil || saved.PaymentStatus != "unpaid" {
 		t.Fatal("browser created paid status")
 	}
-	if _, e = f.store.UpdateStatus(ctx, f.owner, o.ID, "accepted"); e != nil {
-		t.Fatal(e)
-	}
-	if _, e = f.store.UpdateStatus(ctx, f.owner, o.ID, "received"); e != nil {
-		t.Fatal(e)
-	}
-	if _, e = f.store.UpdateStatus(ctx, f.owner, o.ID, "in_progress"); e == nil {
-		t.Fatal("started unpaid online order")
-	}
+	_, e = f.store.UpdateStatus(ctx, f.owner, o.ID, "accepted")
+	wantProblem(t, e, "online_payment_required")
 	p.session.Status = "complete"
 	p.session.PaymentIntent = "pi_racket"
 	wantStatus(t, racketEvent(f, "evt_unpaid", "checkout.session.completed", "acct_stringer", "cs_racket"), 200)
@@ -194,6 +198,7 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 	if saved.PaymentStatus != "unpaid" {
 		t.Fatal("async unpaid session marked paid")
 	}
+	wantNewOrderNotifications(t, f, o.ID, 0)
 	p.session.PaymentStatus = "paid"
 	p.session.Total++
 	wantStatus(t, racketEvent(f, "evt_wrong", "checkout.session.async_payment_succeeded", "acct_stringer", "cs_racket"), 503)
@@ -216,8 +221,11 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 	if saved.PaymentStatus != "paid" || len(saved.PaymentEvents) != 1 {
 		t.Fatal("duplicate payment event", saved)
 	}
-	if _, e = f.store.UpdateStatus(ctx, f.owner, o.ID, "in_progress"); e != nil {
-		t.Fatal(e)
+	wantNewOrderNotifications(t, f, o.ID, 1)
+	for _, status := range []string{"accepted", "received", "in_progress"} {
+		if _, e = f.store.UpdateStatus(ctx, f.owner, o.ID, status); e != nil {
+			t.Fatal(e)
+		}
 	}
 	p.charge = RacketCharge{PaymentIntent: "pi_racket", Amount: o.TotalCents, Refunded: o.TotalCents, Currency: "eur", Metadata: map[string]string{"order_id": o.ID}}
 	wantStatus(t, racketEvent(f, "evt_refund", "charge.refunded", "acct_stringer", "ch_racket"), 200)
@@ -386,5 +394,34 @@ func TestIntegrationRefundBeforeCheckoutEventDoesNotRegress(t *testing.T) {
 	saved, e := f.store.GetOrder(ctx, f.customer, o.ID)
 	if e != nil || saved.PaymentStatus != "refunded" {
 		t.Fatal("refund-first event lost", saved, e)
+	}
+	wantNewOrderNotifications(t, f, o.ID, 0)
+}
+
+func TestIntegrationOnlineBookingNotificationWaitsForPaymentReview(t *testing.T) {
+	f, p := paymentFixture(t)
+	ctx := context.Background()
+	o := onlineOrder(t, f)
+	if _, e := f.store.StartOrderPayment(ctx, f.customer, o.ID); e != nil {
+		t.Fatal(e)
+	}
+	p.session.Status = "complete"
+	p.session.PaymentIntent = "pi_racket"
+	p.charge = RacketCharge{PaymentIntent: "pi_racket", Amount: o.TotalCents, Currency: "eur"}
+	wantStatus(t, racketEvent(f, "evt_dispute_first", "charge.dispute.created", "acct_stringer", "dp_racket"), 200)
+	saved, e := f.store.GetOrder(ctx, f.customer, o.ID)
+	if e != nil || saved.PaymentStatus != "unpaid" || !saved.PaymentReviewRequired {
+		t.Fatalf("unpaid dispute state: %+v, %v", saved, e)
+	}
+	p.session.PaymentStatus = "paid"
+	wantStatus(t, racketEvent(f, "evt_paid_under_review", "checkout.session.async_payment_succeeded", "acct_stringer", "cs_racket"), 200)
+	_, e = f.store.UpdateStatus(ctx, f.owner, o.ID, "accepted")
+	wantProblem(t, e, "online_payment_required")
+	wantNewOrderNotifications(t, f, o.ID, 0)
+	p.disputeStatus = "won"
+	wantStatus(t, racketEvent(f, "evt_dispute_won", "charge.dispute.closed", "acct_stringer", "dp_racket"), 200)
+	wantNewOrderNotifications(t, f, o.ID, 1)
+	if _, e = f.store.UpdateStatus(ctx, f.owner, o.ID, "accepted"); e != nil {
+		t.Fatal(e)
 	}
 }

@@ -129,13 +129,35 @@ test('onsite card receipt records payment without advancing fulfilment', async (
 
 test('only an online order offers checkout and a browser return never marks it paid', async ({ page }) => {
   const f = await trackingAPI(page)
-  f.order.payment_method = 'online'; f.order.payment_status = 'unpaid'
+  f.order.status = 'placed'; f.order.payment_method = 'online'; f.order.payment_status = 'unpaid'
   await page.route('**/payment-checkout', route => route.fulfill({ status: 201, json: { url: 'https://checkout.stripe.com/c/pay/test' } }))
   await page.route('https://checkout.stripe.com/**', route => route.fulfill({ contentType: 'text/html', body: '<h1>Hosted payment preview</h1>' }))
   await page.goto(`/orders/${f.order.id}?payment=return`)
+  await expect(page.getByRole('heading', { name: 'Awaiting online payment' })).toBeVisible()
   await expect(page.getByText(/Online payment: unpaid/)).toBeVisible()
   await page.getByRole('button', { name: 'Pay online', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Hosted payment preview', exact: true })).toBeVisible()
   f.order.payment_method = 'onsite'; await page.goto(`/orders/${f.order.id}`)
   await expect(page.getByRole('button', { name: 'Pay online', exact: true })).toHaveCount(0)
+})
+
+test('the workshop cannot accept an online booking until payment is confirmed', async ({ page }) => {
+  const { order } = await dashboardAPI(page)
+  order.payment_method = 'online'
+  await page.goto('/manage')
+  const accept = page.getByRole('button', { name: 'Mark accepted', exact: true })
+  const refresh = page.getByRole('button', { name: 'Refresh orders', exact: true })
+  await expect(accept).toBeDisabled()
+
+  order.payment_status = 'paid'
+  order.payment_review_required = true
+  await refresh.click()
+  await expect(page.getByText('Payment needs Stripe review')).toBeVisible()
+  await expect(accept).toBeDisabled()
+
+  order.payment_review_required = false
+  await refresh.click()
+  await expect(accept).toBeEnabled()
+  await accept.click()
+  await expect(page.getByText('Order updated to accepted.')).toBeVisible()
 })

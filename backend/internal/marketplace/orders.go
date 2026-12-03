@@ -100,8 +100,10 @@ func (s *Store) CreateOrder(ctx context.Context, a Actor, quoteID, key string, l
 	if _, err = tx.Exec(ctx, `INSERT INTO order_status_events(order_id,actor_id,to_status) VALUES($1,$2,'placed')`, o.ID, a.ID); err != nil {
 		return Order{}, false, err
 	}
-	if err = notifyOrder(ctx, tx, o, a.ID, "order:"+o.ID, "new_order", "New restringing booking"); err != nil {
-		return Order{}, false, err
+	if o.PaymentMethod != "online" {
+		if err = notifyNewOrder(ctx, tx, o); err != nil {
+			return Order{}, false, err
+		}
 	}
 	return o, false, tx.Commit(ctx)
 }
@@ -253,8 +255,8 @@ func (s *Store) UpdateStatus(ctx context.Context, a Actor, id, status string) (O
 			return Order{}, err
 		}
 	}
-	if status == "in_progress" && o.PaymentMethod == "online" && (o.PaymentStatus != "paid" || o.PaymentReviewRequired) {
-		return Order{}, problem(409, "online_payment_required", "Confirm online payment before starting stringing.")
+	if (status == "accepted" || status == "in_progress") && o.PaymentMethod == "online" && (o.PaymentStatus != "paid" || o.PaymentReviewRequired) {
+		return Order{}, problem(409, "online_payment_required", "Stripe must confirm payment and clear any payment review before work can go ahead.")
 	}
 	if status == "accepted" {
 		now, err := databaseTime(ctx, tx)
