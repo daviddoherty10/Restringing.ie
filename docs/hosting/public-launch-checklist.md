@@ -29,6 +29,9 @@ Use this list before opening paid bookings on the public domain. Record the date
 ## 4. Rehearse production and decide whether to open
 
 - [ ] **Verify the production deploy and rollback.** Confirm Coolify serves the intended commit over HTTPS, the correct domain routes reach the marketplace, and the API is ready after migrations. Record the last working release and rehearse rolling back safely with the current database schema. [Deployment guide](../../deploy/README.md)
+  - [x] Check both hosted HTTPS routes and preview API readiness. On 3 December 2026, Codex confirmed HTTP 200 on the landing and marketplace and `{"status":"ok"}` from the readiness endpoint.
+  - [x] Verify that the release check reads the commit served by the marketplace. On 3 December 2026, Codex confirmed in an isolated Docker stack that the check passes for the served commit and fails for a different one.
+  - [ ] Deploy a build with the commit marker and run the [served release check](../../deploy/README.md#verify-the-release-after-deploying) against the intended SHA. Record the last working release and repeat the check during a rollback rehearsal.
 - [ ] **Prove backup recovery.** Restore a recent PostgreSQL backup to an isolated environment. Check orders, inventory and catalogue images, and record how long recovery took and how much data could be lost. [Recovery procedure](backup-recovery.md)
   - [x] Rehearse the dump and restore process with a populated local preview on PostgreSQL 17.
   - [ ] Recover the latest hosted backup and record hosted recovery timing and backup age.
