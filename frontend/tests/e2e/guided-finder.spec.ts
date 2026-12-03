@@ -16,7 +16,7 @@ const find = (page: Page) =>
 const choose = (page: Page) =>
   page.getByRole('button', { name: 'Use this setup', exact: true })
 const review = (page: Page) =>
-  page.getByRole('button', { name: /Request quote/ })
+  page.getByRole('heading', { name: 'Price breakdown', exact: true })
 test('a beginner gets a complete explained setup without choosing technical options', async ({
   page,
 }) => {
@@ -52,9 +52,8 @@ test('a beginner gets a complete explained setup without choosing technical opti
   await expect(
     page.getByRole('combobox', { name: 'Pre-stretch', exact: true }),
   ).not.toBeVisible()
-  await expect(review(page)).toBeEnabled()
-  await review(page).click()
-  expect(f.quotes[0].configuration).toMatchObject({
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({
     variant_id: f.variants[0].id,
     knots: 4,
     mains_tension_centi_kg: 0,
@@ -64,7 +63,7 @@ test('a beginner gets a complete explained setup without choosing technical opti
     express: false,
     string_source: 'stock',
   })
-  expect(f.quotes[0].configuration.hybrid).toBeUndefined()
+  expect(f.quotes.at(-1)!.configuration.hybrid).toBeUndefined()
   await page.reload()
   await expect(
     page.getByText('Your setup is selected.', { exact: true }),
@@ -78,7 +77,7 @@ test('a beginner gets a complete explained setup without choosing technical opti
       exact: true,
     }),
   ).toHaveCount(0)
-  await expect(review(page)).toBeEnabled()
+  await expect(review(page)).toBeVisible()
   await page
     .getByText('Adjust stringing settings (optional)', { exact: true })
     .click()
@@ -121,9 +120,8 @@ test('a beginner seeking spin can apply both hybrid components and a softer-feel
     .uncheck()
   await find(page).click()
   await choose(page).click()
-  await expect(review(page)).toBeEnabled()
-  await review(page).click()
-  expect(f.quotes[0].configuration).toMatchObject({
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({
     hybrid: true,
     variant_id: f.variants[1].id,
     crosses_variant_id: f.variants[0].id,
@@ -237,8 +235,8 @@ test('adult Balanced applies both hybrid strings and keeps the estimate request 
   await expect(page.getByRole('article')).toContainText('Estimate current tension on arrival')
   await choose(page).click()
   await page.reload()
-  await review(page).click()
-  expect(f.quotes[0].configuration).toMatchObject({
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({
     hybrid: true, variant_id: f.variants[1].id, crosses_variant_id: f.variants[0].id, knots: 4,
 
     mains_tension_centi_kg: 0, crosses_tension_centi_kg: 0, tension_pending: true,
@@ -258,10 +256,10 @@ test('ages 15–17 use adult Spin rules, request an estimate and can carry exact
   await page.getByLabel('I know my tension').check()
   await page.getByLabel('Tension unit').selectOption('lb')
   await page.getByLabel('Mains tension (lb)', {exact:true}).fill('47.25')
-  await review(page).click()
+  await expect(review(page)).toBeVisible()
   expect(f.answers.at(-1)).toMatchObject({ age_group: '15_to_17', experience: 'class_1_4', goal: 'spin', tension_band: 'estimate' })
-  expect(f.quotes[0].configuration).toMatchObject({ variant_id: f.variants[1].id, mains_tension_centi_lb: 4725, tension_pending: false })
-  expect(f.quotes[0].configuration.hybrid).toBeUndefined()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({ variant_id: f.variants[1].id, mains_tension_centi_lb: 4725, tension_pending: false })
+  expect(f.quotes.at(-1)!.configuration.hybrid).toBeUndefined()
 })
 
 test('ages 12–14 can choose a Balanced hybrid without a breakage question', async ({ page }) => {
@@ -288,11 +286,11 @@ test('durability combines with a playing goal and a rough tension guide survives
   await choose(page).click()
   await page.reload()
   await expect(page.getByText(/Aim for the higher part/)).toBeVisible()
-  await review(page).click()
-  expect(f.quotes[0].configuration).toMatchObject({
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({
     tension_band: 'higher', tension_pending: true, mains_tension_centi_kg: 0, crosses_tension_centi_kg: 0,
   })
-  expect(f.quotes[0].configuration.mains_tension_centi_lb).toBeUndefined()
+  expect(f.quotes.at(-1)!.configuration.mains_tension_centi_lb).toBeUndefined()
 })
 
 test('single-sport bookings skip sport selection and preserve an undecided tension', async ({ page }) => {
@@ -311,16 +309,16 @@ test('single-sport bookings skip sport selection and preserve an undecided tensi
   expect(f.answers[0].sport).toBe('tennis')
   expect(f.answers[0].racket_model_id).toBeUndefined()
   await choose(page).click()
-  await review(page).click()
-  expect(f.quotes[0].configuration).toMatchObject({ sport: 'tennis', racket_details: 'An older racket I cannot find online', tension_pending: true, mains_tension_centi_kg: 0, crosses_tension_centi_kg: 0 })
-  expect(f.quotes[0].configuration.racket_model_id).toBeUndefined()
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({ sport: 'tennis', racket_details: 'An older racket I cannot find online', tension_pending: true, mains_tension_centi_kg: 0, crosses_tension_centi_kg: 0 })
+  expect(f.quotes.at(-1)!.configuration.racket_model_id).toBeUndefined()
   await page.reload()
   await expect(page.getByLabel('Racket details (optional)')).toHaveValue('An older racket I cannot find online')
   await expect(page.getByLabel('Tension guide')).toHaveValue('estimate')
   await expect(page.getByRole('combobox', { name: 'Sport', exact: true })).toHaveCount(0)
   await page.getByRole('checkbox', { name: 'I know my tension', exact: true }).check()
   await page.getByLabel('Mains tension (kg)', { exact: true }).fill('24')
-  await review(page).click()
+  await expect(review(page)).toBeVisible()
   expect(f.quotes.at(-1)?.configuration).toMatchObject({ tension_pending: false, mains_tension_centi_kg: 2400, crosses_tension_centi_kg: 2400 })
   expect(catalogueReads).toEqual([])
   await page.setViewportSize({ width: 320, height: 740 })
@@ -339,8 +337,8 @@ test('a club player can decline polyester and quote the full-bed suggestion', as
   await page.getByLabel(/Please put a softer feel first/).check()
   await find(page).click()
   await choose(page).first().click()
-  await review(page).click()
+  await expect(review(page)).toBeVisible()
   expect(f.answers.at(-1)?.prioritise_arm_comfort).toBe(true)
-  expect(f.quotes[0].configuration.variant_id).toBe(f.variants[0].id)
-  expect(f.quotes[0].configuration.hybrid).toBeUndefined()
+  expect(f.quotes.at(-1)!.configuration.variant_id).toBe(f.variants[0].id)
+  expect(f.quotes.at(-1)!.configuration.hybrid).toBeUndefined()
 })

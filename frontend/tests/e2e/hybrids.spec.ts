@@ -46,8 +46,8 @@ test('hybrid choices survive searches, pages and reload with free mains', async 
     picker(page, 'mains').getByText(/Selected mains: Preview String 01/),
   ).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Review your setup' }).getByText('€22.26', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: /Request quote/ }).click()
-  expect(f.quotes[0].configuration).toMatchObject({
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({
     hybrid: true,
     variant_id: f.variants[0].id,
     crosses_variant_id: f.variants[1].id,
@@ -57,7 +57,7 @@ test('hybrid choices survive searches, pages and reload with free mains', async 
     page.getByText('Mains string material (half bed)', { exact: true }),
   ).toBeVisible()
   expect(
-    f.quotes[0].breakdown.find((l) => l.code === 'mains_strings')?.amount_cents,
+    f.quotes.at(-1)!.breakdown.find((l) => l.code === 'mains_strings')?.amount_cents,
   ).toBe(0)
   await select(page, 'crosses', 'Preview String 03')
   await expect(
@@ -71,8 +71,8 @@ test('hybrid choices survive searches, pages and reload with free mains', async 
     picker(page, 'crosses').getByText(/Selected crosses: Preview String 03/),
   ).toBeVisible()
   await expect(
-    page.getByRole('button', { name: /Request quote/ }),
-  ).toBeEnabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toBeVisible()
 })
 test('ambiguous hybrid purchase keeps the exact key even after hybrid service is withdrawn', async ({
   page,
@@ -81,7 +81,7 @@ test('ambiguous hybrid purchase keeps the exact key even after hybrid service is
   await book(page)
   await select(page, 'mains', 'Preview String 01')
   await select(page, 'crosses', 'Preview String 02')
-  await page.getByRole('button', { name: /Request quote/ }).click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   f.failNextOrder()
   await page
     .getByRole('button', { name: 'Confirm booking', exact: true })
@@ -117,13 +117,13 @@ test('sold-out restored components block quotes and full-bed remains available',
   await select(page, 'mains', 'Preview String 01')
   await select(page, 'crosses', 'Preview String 02')
   await expect(
-    page.getByRole('button', { name: /Request quote/ }),
-  ).toBeEnabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toBeVisible()
   f.sellOut(f.variants[1].id)
   await page.reload()
   await expect(
-    page.getByRole('button', { name: /Request quote/ }),
-  ).toBeDisabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toHaveCount(0)
   await expect(
     page.getByText(/A selected hybrid string is no longer available/),
   ).toBeVisible()
@@ -134,7 +134,7 @@ test('sold-out restored components block quotes and full-bed remains available',
     })
     .check()
   await page.getByRole('button', { name: /Preview String 01/ }).click()
-  await page.getByRole('button', { name: /Request quote/ }).click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   expect(f.quotes.at(-1)?.configuration.hybrid).toBeUndefined()
   expect(f.quotes.at(-1)?.configuration.crosses_variant_id).toBeUndefined()
 })
@@ -236,8 +236,8 @@ test('hybrid controls fit a narrow phone', async ({ page }) => {
   await select(page, 'mains', 'Preview String 01')
   await select(page, 'crosses', 'Preview String 02')
   await expect(
-    page.getByRole('button', { name: /Request quote/ }),
-  ).toBeEnabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toBeVisible()
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -257,8 +257,8 @@ test('slow component restoration preserves the saved draft and prevents edits un
   await select(page, 'mains', 'Preview String 01')
   await select(page, 'crosses', 'Preview String 02')
   await expect(
-    page.getByRole('button', { name: /Request quote/ }),
-  ).toBeEnabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toBeVisible()
   let release: () => void = () => {}
   const gate = new Promise<void>((resolve) => {
     release = resolve
@@ -289,8 +289,8 @@ test('slow component restoration preserves the saved draft and prevents edits un
     page.getByText('Restoring your saved setup…', { exact: true }),
   ).toHaveCount(0)
   await expect(
-    page.getByRole('button', { name: /Request quote/ }),
-  ).toBeEnabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toBeVisible()
 })
 
 test('customer supplied hybrids select global catalogue strings without material charges', async ({
@@ -307,7 +307,7 @@ test('customer supplied hybrids select global catalogue strings without material
   await select(page, 'mains', 'Preview Customer Only String')
   await select(page, 'crosses', 'Preview String 03')
   await expect(picker(page, 'mains').getByText(/half racket/)).toHaveCount(0)
-  await page.getByRole('button', { name: /Request quote/ }).click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   expect(f.quotes.at(-1)?.configuration).toMatchObject({
     string_source: 'customer',
     hybrid: true,
@@ -325,8 +325,8 @@ test('customer supplied hybrids select global catalogue strings without material
     ),
   ).toBeVisible()
   await expect(
-    page.getByRole('button', { name: /Request quote/ }),
-  ).toBeEnabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toBeVisible()
 })
 test('customers describe missing own mains and crosses independently and restore the draft', async ({
   page,
@@ -347,15 +347,15 @@ test('customers describe missing own mains and crosses independently and restore
     .getByLabel('Your mains string details', { exact: true })
     .fill('My gut 1.30')
   await expect(
-    page.getByRole('button', { name: /Request quote/ }),
-  ).toBeDisabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toHaveCount(0)
   await page
     .getByLabel('Your crosses string details', { exact: true })
     .fill('My poly 1.25')
   await expect(
     page.getByRole('combobox', { name: 'Pre-stretch', exact: true }),
   ).toHaveCount(0)
-  await page.getByRole('button', { name: /Request quote/ }).click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   expect(f.quotes.at(-1)?.configuration).toMatchObject({
     string_source: 'customer',
     hybrid: true,
@@ -371,8 +371,8 @@ test('customers describe missing own mains and crosses independently and restore
     page.getByLabel('Your crosses string details', { exact: true }),
   ).toHaveValue('My poly 1.25')
   await expect(
-    page.getByRole('button', { name: /Request quote/ }),
-  ).toBeEnabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toBeVisible()
 })
 test('derived hybrid material totals stay the same when mains and crosses are swapped', async ({
   page,
@@ -381,12 +381,12 @@ test('derived hybrid material totals stay the same when mains and crosses are sw
   await book(page)
   await select(page, 'mains', 'Preview String 02')
   await select(page, 'crosses', 'Preview String 03')
-  await page.getByRole('button', { name: /Request quote/ }).click()
-  const first = f.quotes[0]
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
+  const first = f.quotes.at(-1)!
   await select(page, 'mains', 'Preview String 03')
   await select(page, 'crosses', 'Preview String 02')
-  await page.getByRole('button', { name: /Request quote/ }).click()
-  const second = f.quotes[1]
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
+  const second = f.quotes.at(-1)!
   expect(first.total_cents).toBe(second.total_cents)
   expect(
     first.breakdown.find((l) => l.code === 'mains_strings')?.amount_cents,

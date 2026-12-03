@@ -10,7 +10,7 @@ async function setup(page: Page) {
   await page.getByRole('button', { name: /Preview String 01/ }).click()
 }
 const review = (page: Page) =>
-  page.getByRole('button', { name: /Request quote/ })
+  page.getByRole('heading', { name: 'Price breakdown', exact: true })
 const hybrid = (page: Page) =>
   page.getByRole('radio', {
     name: 'Hybrid — choose mains and crosses',
@@ -46,14 +46,14 @@ test('booking only shows offered services and compatible pre-stretch choices', a
       .locator('.booking-summary-line')
       .filter({ hasText: /^(Grip|Turnaround)/ }),
   ).toHaveCount(0)
-  await review(page).click()
-  expect(f.quotes[0].configuration).toMatchObject({
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration).toMatchObject({
     express: false,
     stencil: false,
     prestretch_percent: 0,
     string_source: 'stock',
   })
-  expect(f.quotes[0].configuration.grip_product_id).toBeUndefined()
+  expect(f.quotes.at(-1)!.configuration.grip_product_id).toBeUndefined()
   Object.assign(f.service, {
     stencil: true,
     express: true,
@@ -72,7 +72,7 @@ test('booking only shows offered services and compatible pre-stretch choices', a
     page.getByRole('combobox', { name: 'Pre-stretch', exact: true }),
   ).toBeVisible()
 })
-test('hybrid hides knot controls and shows material prices before requesting a quote', async ({
+test('hybrid shows material prices and checks the total after both strings are selected', async ({
   page,
 }) => {
   const f = await hybridsAPI(page)
@@ -101,10 +101,10 @@ test('hybrid hides knot controls and shows material prices before requesting a q
     crosses.getByRole('button', { name: /Preview String 02/ }),
   ).toContainText('€9.00 / half bed')
   await mains.getByRole('button', { name: /Preview String 01/ }).click()
-  await crosses.getByRole('button', { name: /Preview String 02/ }).click()
   expect(f.quotes).toHaveLength(0)
-  await review(page).click()
-  expect(f.quotes[0].configuration.knots).toBe(4)
+  await crosses.getByRole('button', { name: /Preview String 02/ }).click()
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration.knots).toBe(4)
   await page.reload()
   await expect(hybrid(page)).toBeChecked()
   await expect(
@@ -147,7 +147,7 @@ test('withdrawn saved services are removed with a notice instead of blocking hid
   await page
     .getByRole('combobox', { name: 'Pre-stretch', exact: true })
     .selectOption('5')
-  await review(page).click()
+  await expect(review(page)).toBeVisible()
   Object.assign(f.service, {
     express: false,
     stencil: false,
@@ -166,8 +166,7 @@ test('withdrawn saved services are removed with a notice instead of blocking hid
   await expect(
     page.getByRole('combobox', { name: 'Pre-stretch', exact: true }),
   ).toHaveCount(0)
-  await expect(review(page)).toBeEnabled()
-  await review(page).click()
+  await expect(review(page)).toBeVisible()
   expect(f.quotes.at(-1)?.configuration).toMatchObject({
     express: false,
     stencil: false,
@@ -206,12 +205,11 @@ test('grips stay searchable after no matches and an empty offering hides the add
   await expect(
     page.getByRole('searchbox', { name: 'Search offered grips', exact: true }),
   ).toHaveCount(0)
-  await expect(review(page)).toBeDisabled()
+  await expect(review(page)).toHaveCount(0)
   await page
     .getByRole('button', { name: 'Remove unavailable grip', exact: true })
     .click()
-  await expect(review(page)).toBeEnabled()
-  await review(page).click()
+  await expect(review(page)).toBeVisible()
   expect(f.quotes.at(-1)?.configuration.grip_product_id).toBeUndefined()
 })
 test('withdrawn own-string service clears saved supplied selections before a stock quote', async ({
@@ -229,8 +227,8 @@ test('withdrawn own-string service clears saved supplied selections before a sto
       })
       .getByRole('button', { name: /Preview String 01/ })
       .click()
-  await review(page).click()
-  expect(f.quotes[0].configuration.string_source).toBe('customer')
+  await expect(review(page)).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration.string_source).toBe('customer')
   f.service.own_strings = false
   await page.reload()
   await expect(
@@ -241,7 +239,7 @@ test('withdrawn own-string service clears saved supplied selections before a sto
   await expect(
     page.getByRole('checkbox', { name: /provide my own strings/ }),
   ).toHaveCount(0)
-  await expect(review(page)).toBeDisabled()
+  await expect(review(page)).toHaveCount(0)
   for (const component of ['mains', 'crosses'])
     await page
       .getByRole('region', {
@@ -250,6 +248,6 @@ test('withdrawn own-string service clears saved supplied selections before a sto
       })
       .getByRole('button', { name: /Preview String 01/ })
       .click()
-  await review(page).click()
+  await expect(review(page)).toBeVisible()
   expect(f.quotes.at(-1)?.configuration.string_source).toBe('stock')
 })

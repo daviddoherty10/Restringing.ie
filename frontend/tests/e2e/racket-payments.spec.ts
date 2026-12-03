@@ -58,18 +58,18 @@ test('customer choice is quoted, restored and invalidates an old quote when chan
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.getByText('Continue directly to secure Stripe checkout.', { exact: true }).click()
   await expect(online).toBeChecked()
-  await page.getByRole('button', { name: /Request quote/ }).click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   expect(f.quotes.at(-1)?.configuration.payment_method).toBe('online')
   await expect(page.getByRole('button', { name: 'Confirm booking', exact: true })).toBeVisible()
   await online.focus()
   await page.keyboard.press('ArrowUp')
   await expect(onsite).toBeChecked()
   await expect(page.getByRole('button', { name: 'Confirm booking', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: /Request quote/ }).click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   expect(f.quotes.at(-1)?.configuration.payment_method).toBe('onsite')
   await page.reload()
   await expect(onsite).toBeChecked()
-  await expect(page.getByRole('button', { name: 'Request quote' })).toBeEnabled()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
 
   await page.addInitScript(id => {
     const key = `restringing:booking:${id}`
@@ -82,7 +82,7 @@ test('customer choice is quoted, restored and invalidates an old quote when chan
   await expect(page.getByRole('alert')).toHaveText('Choose an available payment method.')
   await expect(onsite).not.toBeChecked()
   await onsite.check()
-  await expect(page.getByRole('button', { name: 'Request quote' })).toBeEnabled()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
 })
 
 test('online booking opens Stripe and retries checkout without creating a second order', async ({ page }) => {
@@ -101,7 +101,7 @@ test('online booking opens Stripe and retries checkout without creating a second
   await page.goto(`/stringers/${shopID}/book`)
   await openManualStrings(page)
   await page.getByRole('button', { name: /Preview String 01/ }).click()
-  await page.getByRole('button', { name: 'Request quote', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Confirm booking', exact: true }).click()
   const resume = page.getByRole('button', { name: 'Continue to payment', exact: true })
   await expect(resume).toBeVisible()

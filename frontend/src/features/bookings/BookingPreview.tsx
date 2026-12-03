@@ -16,6 +16,7 @@ type Sport=Variant['sport']
 type Options=components['schemas']['BookingOptions']
 const eur=(c:number)=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(c/100)
 function problem(e:unknown){return e instanceof MarketplaceError?[e.message,...Object.values(e.fields)].join(' '):'The service is temporarily unavailable. Please retry.'}
+function stockChanged(e:MarketplaceError){return ['out_of_stock','grip_out_of_stock','hybrid_out_of_stock'].includes(e.code)||!!e.fields.grip_product_id}
 export default function BookingPreview({id}:{id:string}){
  const [initialDraft]=useState(()=>loadBookingDraft(id))
  const [compact] = useState(() => window.matchMedia('(max-width: 900px)').matches)
@@ -60,15 +61,17 @@ export default function BookingPreview({id}:{id:string}){
  const [acceptance,setAcceptance]=useState<components['schemas']['BookingAcceptance']|undefined>(initialDraft?.attempt?initialDraft.acceptance:undefined)
  const [legalSubmitLabel,setLegalSubmitLabel]=useState('Confirm booking')
  const [legalReady,setLegalReady]=useState(false)
- const [quote,setQuote]=useState<Quote|null>(null)
- const [quoteBusy,setQuoteBusy]=useState(false)
+ const [checkedPrice,setCheckedPrice]=useState<{key:string;quote:Quote}|null>(null)
+ const [priceError,setPriceError]=useState('')
+ const [priceRetry,setPriceRetry]=useState(0)
+ const [pricePaused,setPricePaused]=useState(false)
+ const [priorTotal,setPriorTotal]=useState<number|null>(null)
  const [orderBusy,setOrderBusy]=useState(false)
  const [orderID,setOrderID]=useState('')
  const [onlineOrder,setOnlineOrder]=useState(false)
  const [attempt,setAttempt]=useState<{quoteID:string;key:string}|null>(initialDraft?.attempt??null)
  const [error,setError]=useState('')
  const [fields,setFields]=useState<Record<string,string>>({})
- const [pendingPrice,setPendingPrice]=useState(false)
  const [tensionUnit,setTensionUnit]=useState<TensionUnit>(initialDraft?.exactPounds&&initialDraft.tensionUnit==='lb'?'lb':'kg')
  const [savedRackets,setSavedRackets]=useState<components['schemas']['SavedRacket'][]>([])
  const [setupRevision,setSetupRevision]=useState(0)
@@ -76,7 +79,7 @@ export default function BookingPreview({id}:{id:string}){
  const [guided,setGuided]=useState(initialDraft?.guided??false)
  const [finding,setFinding]=useState(false)
  const [refresh,setRefresh]=useState(0)
- const quoteSeq=useRef(0),inventorySeq=useRef(0)
+ const inventorySeq=useRef(0)
  const racket=config?.racket
  const offeredSport=services?.length===1?services[0].sport:undefined
  const bookingSport=racketID||(initialDraft?.attempt&&attempt)?sport:services&&(offeredSport||sport)
@@ -122,10 +125,10 @@ export default function BookingPreview({id}:{id:string}){
   if (!tensionPending && (!tensionValid(mains) || !tensionValid(crossesActual))) return 'Check your tension settings.'
   if (!paymentOptions) return 'Waiting for payment options…'
   if (!paymentValid) return 'Choose a payment method above.'
-  return 'Check your setup and extras before requesting a quote.'
+  return 'Check your setup and extras to see the confirmed price.'
  }
  const valid=draftReady&&paymentValid&&(stringSource!=='customer'||!!service?.own_strings)&&!!racketSport&&!!config&&(tensionPending||tensionValid(mains)&&tensionValid(crossesActual)&&Math.abs(centi(mains)-centi(crossesActual))*(tensionUnit==='lb'?0.45359237:1)<=config.max_difference_centi_kg)&&(!split||tensionPending||!!service?.different_tensions)&&config.allowed_knots.includes(knots)&&(!split||centi(mains)===centi(crossesActual)||!(racket?.different_tensions_require_four_knots??true)||knots===4)&&(!stencil||!!service?.stencil)&&(!prestretch||(stringSource==='stock'||hybrid)&&Object.hasOwn(service?.prestretch_options??{},String(prestretch))&&!!variant&&prestretch<=variant.max_prestretch_percent)&&(hybrid?hybridSupported&&knots===4&&(variant?mainsAvailable:stringSource==='customer'&&ownMains.trim().length>0&&ownMains.length<=160)&&(crossVariant?crossesAvailable:stringSource==='customer'&&ownCrosses.trim().length>0&&ownCrosses.length<=160)&&(!prestretch||!!crossVariant&&prestretch<=crossVariant.max_prestretch_percent):(stringSource==='customer'?!!service?.own_strings:!!variant))&&(!express||!!service?.express)&&(!gripProductID||gripPrice!==null)&&notes.length<=500&&racketDetails.length<=160
- function invalidate(){setAcceptance(undefined);setLegalReady(false);quoteSeq.current++;setQuoteBusy(false);setQuote(null);setFields({});setPendingPrice(false);setAttempt(null);removeBookingDraft(id);setOrderID('');setError('')}
+ function invalidate(){setAcceptance(undefined);setLegalReady(false);setCheckedPrice(null);setPriceError('');setPriceRetry(n=>n+1);setPricePaused(false);setPriorTotal(null);setFields({});setAttempt(null);removeBookingDraft(id);setOrderID('');setError('')}
  function modify(fn:()=>void){if(attempt){setError('An order submission may still be pending. Retry it before changing the setup.');return}invalidate();fn()}
  useEffect(()=>{let active=true;marketplaceAPI.me().then(()=>{if(active)setSignedIn(true)}).catch(()=>{if(active)setSignedIn(false)});return()=>{active=false}},[])
  useEffect(()=>{
@@ -177,7 +180,7 @@ export default function BookingPreview({id}:{id:string}){
      setVariant(restoredMains);setCrossVariant(restoredCrosses)
      const restoredPrestretch=pending||!!restoredMains&&Object.hasOwn(c.service.prestretch_options??{},String(saved.prestretch))&&saved.prestretch<=restoredMains.max_prestretch_percent&&(!restoredHybrid||!!restoredCrosses&&saved.prestretch<=restoredCrosses.max_prestretch_percent)?saved.prestretch:0
      setPrestretch(restoredPrestretch)
-     if(!pending&&(restoredSource!==saved.stringSource||restoredHybrid!==!!saved.hybrid||restoredSplit!==saved.split||restoredExpress!==!!saved.express||restoredStencil!==saved.stencil||restoredKnots!==saved.knots||restoredPrestretch!==saved.prestretch))setSetupNotice('Some saved options are no longer available for this setup and have been removed. Review your choices and request a new quote.')
+     if(!pending&&(restoredSource!==saved.stringSource||restoredHybrid!==!!saved.hybrid||restoredSplit!==saved.split||restoredExpress!==!!saved.express||restoredStencil!==saved.stencil||restoredKnots!==saved.knots||restoredPrestretch!==saved.prestretch))setSetupNotice('Some saved options are no longer available and have been removed. Review your updated setup.')
     }else{setMains(String(c.min_tension_centi_kg/100));setCrosses(String(c.min_tension_centi_kg/100));setKnots(c.allowed_knots.includes(4)?4:2);setSplit(false);setHybrid(false);setCrossVariant(null);setExpress(false);setStencil(false);setPrestretch(0);if(!c.service.own_strings)setStringSource('stock')}
 
    }catch(e){if(active)setError(problem(e))}finally{if(active)setDraftReady(true)}
@@ -200,18 +203,36 @@ export default function BookingPreview({id}:{id:string}){
   },300)
   return()=>{clearTimeout(timer);controller.abort()}
  },[id,racketSport,inventoryQuery,page,inventoryKey])
- useEffect(()=>()=>{quoteSeq.current++},[])
  useEffect(()=>{if(!draftReady||!config||orderID||attempt)return;saveBookingDraft(id,{savedAt:Date.now(),guided,tensionUnit,exactPounds:true,racketID,sport:racketSport||undefined,racketDetails,tensionPending,tensionBand,paymentMethod,variantID:variant?.id??'',variantModel:variant?.model??'',stringSource,hybrid,customerMains:ownMains,customerCrosses:ownCrosses,crossesVariantID:crossVariant?.id??'',mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,attempt})},[id,draftReady,config,guided,tensionUnit,racketID,racketSport,racketDetails,tensionPending,tensionBand,paymentMethod,variant,stringSource,hybrid,crossVariant,ownMains,ownCrosses,mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,attempt,orderID])
  const selected=variant
  const booking:Booking={payment_method:paymentMethod,...(hybrid?{hybrid:true,crosses_variant_id:crossVariant?.id,...(stringSource==='customer'?{customer_mains_description:ownMains,customer_crosses_description:ownCrosses}:{})}:{}),...(racketID?{racket_model_id:racketID}:{}),sport:racketSport||undefined,racket_details:racketDetails,tension_pending:tensionPending,...(tensionPending?{tension_band:tensionBand??'estimate'}:{}),string_source:stringSource,mains_tension_centi_kg:tensionPending||tensionUnit==='lb'?0:centi(mains),crosses_tension_centi_kg:tensionPending||tensionUnit==='lb'?0:centi(crossesActual),...(!tensionPending&&tensionUnit==='lb'?{mains_tension_centi_lb:centi(mains),crosses_tension_centi_lb:centi(crossesActual)}:{}),knots,...(gripProductID?{grip_product_id:gripProductID}:{}),express,stencil,prestretch_percent:prestretch,instructions:notes,...((stringSource==='stock'||hybrid)&&selected?{variant_id:selected.id}:{})}
  function storeDraft(pending=attempt){if(pending&&initialDraft?.attempt)return saveBookingDraft(id,{...initialDraft,savedAt:Date.now(),attempt:pending});return saveBookingDraft(id,{savedAt:Date.now(),guided,tensionUnit,exactPounds:true,racketID,sport:racketSport||undefined,racketDetails,tensionPending,tensionBand,paymentMethod,variantID:variant?.id??'',variantModel:variant?.model??'',stringSource,hybrid,customerMains:ownMains,customerCrosses:ownCrosses,crossesVariantID:crossVariant?.id??'',mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,acceptance,attempt:pending})}
  function signIn(){if(!storeDraft()){setError('Your browser cannot save this setup. Allow session storage before signing in to keep your choices.');return}window.location.assign(signInURL(`/stringers/${id}/book`))}
- async function review(){
-  if(!valid)return;const seq=++quoteSeq.current;setQuoteBusy(true);setError('');setFields({})
-  try{const q=await marketplaceAPI.quote(id,booking);if(seq!==quoteSeq.current)return;setAcceptance(undefined);setLegalReady(false);setQuote(q);setPendingPrice(false)}
-  catch(e){if(seq!==quoteSeq.current)return;setError(problem(e));if(e instanceof MarketplaceError){setFields(e.fields);if(e.code==='grip_out_of_stock'||e.code==='hybrid_out_of_stock'||e.fields.grip_product_id)setRefresh(n=>n+1);}if(e instanceof MarketplaceError&&e.status===401)signIn()}
-  finally{if(seq===quoteSeq.current)setQuoteBusy(false)}
- }
+ const quoteKey=valid?JSON.stringify(booking):''
+ const quote=checkedPrice?.key===quoteKey?checkedPrice.quote:null
+ const canCheckPrice=!!quoteKey&&signedIn&&!attempt&&!orderID&&!orderBusy&&!pricePaused
+ useEffect(()=>{
+  if(!canCheckPrice)return
+  const controller=new AbortController()
+  const timer=setTimeout(async()=>{
+   try{
+    const checked=await marketplaceAPI.quote(id,JSON.parse(quoteKey) as Booking,controller.signal)
+    if(controller.signal.aborted)return
+    setError('');setPriceError('');setFields({});setAcceptance(undefined);setLegalReady(false)
+    setCheckedPrice({key:quoteKey,quote:checked})
+   }catch(e){
+    if(controller.signal.aborted)return
+    setPriceError(problem(e))
+    if(e instanceof MarketplaceError){
+     setFields(e.fields)
+     if(stockChanged(e))setRefresh(n=>n+1)
+     if(e.status===401)setSignedIn(false)
+    }
+   }
+  },450)
+  return()=>{clearTimeout(timer);controller.abort()}
+ },[id,canCheckPrice,quoteKey,priceRetry])
+ function checkPriceAgain(){setCheckedPrice(null);setPriceError('');setPriceRetry(n=>n+1)}
  async function openCheckout(order:string){
   setOrderBusy(true);setError('')
   try{
@@ -224,8 +245,8 @@ export default function BookingPreview({id}:{id:string}){
   }
  }
  async function submit(){
-  if((!quote&&!attempt)||pendingPrice||orderBusy)return
-  if(!attempt&&quote&&Date.parse(quote.expires_at)<=Date.now()){setError('This quote expired. Request a fresh quotation.');setQuote(null);setAttempt(null);return}
+  if((!quote&&!attempt)||orderBusy||(!attempt&&(!signedIn||!legalReady)))return
+  if(!attempt&&quote&&Date.parse(quote.expires_at)<=Date.now()){setPriorTotal(quote.total_cents);checkPriceAgain();return}
   const current=attempt??{quoteID:quote!.id,key:crypto.randomUUID()}
   storeDraft(current)
   setAttempt(current);setOrderBusy(true);setError('')
@@ -245,7 +266,20 @@ export default function BookingPreview({id}:{id:string}){
       setError('Your browser cannot save this setup. Add your name under Account → Profile before booking.')
       return
     }
-    setError(problem(e));if(e instanceof MarketplaceError&&['grip_out_of_stock','hybrid_out_of_stock'].includes(e.code))setRefresh(n=>n+1);if(e instanceof MarketplaceError&&e.status===401)setSignedIn(false);if(e instanceof MarketplaceError&&[404,409,422].includes(e.status)){setPendingPrice(e.status===409&&e.code!=='booking_limit_reached');setQuote(null);setAttempt(null);removeBookingDraft(id);if(e.status!==409){setConfig(null);setServices(null);setRacketID('');setSport('');setTensionUnit('kg');setVariant(null);setVariants([]);setRefresh(n=>n+1)}}}
+    setError(problem(e))
+    if(e instanceof MarketplaceError){
+     if(e.status===401)setSignedIn(false)
+     if([404,409,422].includes(e.status)){
+      const recheck=['quote_changed','quote_expired','legal_terms_changed'].includes(e.code)
+      if(recheck)setError('')
+      setPriorTotal(recheck?quote?.total_cents??null:null)
+      setPricePaused(!recheck)
+      setCheckedPrice(null);setAttempt(null);removeBookingDraft(id)
+      if(e.status!==409){setConfig(null);setServices(null);setRacketID('');setSport('');setTensionUnit('kg');setVariant(null);setVariants([])}
+      if(e.status!==409||stockChanged(e))setRefresh(n=>n+1)
+     }
+    }
+  }
   finally{setOrderBusy(false)}
  }
  function reuseRacket(orderID:string){
@@ -352,17 +386,18 @@ export default function BookingPreview({id}:{id:string}){
     )}
    </fieldset>
 
-   {!valid&&!quote&&!attempt&&!orderID&&<p id="booking-quote-hint" role="status" className="booking-price-note">{quoteHint()}</p>}
-   {!orderID&&(
-    <button aria-describedby={!valid&&!quote&&!attempt?'booking-quote-hint':undefined} type="button" className={quote?'booking-secondary-button':'booking-review-button'} disabled={!valid||quoteBusy||!!attempt} onClick={review}>
-     {quoteBusy?'Requesting quote…':quote?'Refresh quote':'Request quote'}
-    </button>
-   )}
-   {!signedIn&&!orderID&&<button type="button" className="booking-secondary-button" disabled={!draftReady} onClick={signIn}>Sign in and keep this setup</button>}
+   {!valid&&!quote&&!attempt&&!orderID&&<p role="status" className="booking-price-note">{quoteHint()}</p>}
+   {canCheckPrice&&!quote&&!priceError&&<p role="status" className="booking-price-note">Checking final price…</p>}
+   {priceError&&!orderID&&<div role="alert" className="booking-price-note">
+    <p>{priceError}</p>
+    {canCheckPrice&&<button type="button" className="booking-secondary-button" onClick={checkPriceAgain}>Check price again</button>}
+   </div>}
+   {!signedIn&&!orderID&&<button type="button" className="booking-review-button" disabled={!draftReady} onClick={signIn}>Sign in and keep this setup</button>}
    {quote&&!orderID&&<>
     <div className="booking-reviewed">
-     <h3>Your quote</h3>
-     {estimate!==null&&estimate!==quote.total_cents&&<p role="status">The checked total differs from the {eur(estimate)} estimate. Review the updated total before confirming.</p>}
+     <h3>Price breakdown</h3>
+     {priorTotal!==null&&priorTotal!==quote.total_cents?<p role="status">The total changed from {eur(priorTotal)} to {eur(quote.total_cents)}. Review the updated total before confirming.</p>:
+      estimate!==null&&estimate!==quote.total_cents&&<p role="status">The checked total differs from the {eur(estimate)} estimate. Review the updated total before confirming.</p>}
      {quote.configuration?.grip_snapshot&&<p className="booking-grip-quoted">Quoted grip: {quote.configuration.grip_snapshot} (fitting included)</p>}
      {quote.configuration?.express&&<p className="booking-express-quoted">Quoted express turnaround: {quote.configuration.express_turnaround_snapshot}</p>}
      {quote.breakdown.map(line=><div className="booking-summary-line" key={line.code}><span>{line.label}</span><strong>{eur(line.amount_cents)}</strong></div>)}
@@ -370,12 +405,11 @@ export default function BookingPreview({id}:{id:string}){
     </div>
     <CheckoutConsent key={quote.id} id={id} locked={!!attempt} changed={setAcceptance} ready={setLegalReady} labelChanged={setLegalSubmitLabel}/>
     <div className="booking-total"><span>Total</span><strong>{eur(quote.total_cents)}</strong></div>
-    <button type="button" className="booking-review-button" disabled={orderBusy||quoteBusy||pendingPrice||(!attempt&&!legalReady)} onClick={submit}>
+    <button type="button" className="booking-review-button" disabled={orderBusy||(!attempt&&(!signedIn||!legalReady))} onClick={submit}>
      {orderBusy?'Submitting…':attempt?'Retry same order request':legalSubmitLabel}
     </button>
    </>}
    {!quote&&attempt&&<button type="button" className="booking-review-button" disabled={orderBusy} onClick={submit}>{orderBusy?'Checking…':'Retry pending booking'}</button>}
-   {pendingPrice&&<p role="alert">The price or setup changed. Request a new quote before booking.</p>}
    {orderID&&onlineOrder&&<div className="booking-reviewed">
     <p role="status">{orderBusy?'Opening secure checkout…':'Payment is still needed for this booking.'}</p>
     {!orderBusy&&<button type="button" className="booking-review-button" onClick={()=>void openCheckout(orderID)}>Continue to payment</button>}

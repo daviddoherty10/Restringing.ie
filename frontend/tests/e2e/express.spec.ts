@@ -172,17 +172,15 @@ test('standard is the default and selecting express requires a fresh itemized qu
   await expect(
     page.getByRole('radio', { name: 'Standard turnaround', exact: true }),
   ).toBeChecked()
-  await page
-    .getByRole('button', { name: 'Request quote', exact: false })
-    .click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   await expect(
     page.getByRole('button', {
       name: 'Confirm booking',
       exact: true,
     }),
   ).toBeVisible()
-  expect(d.quotes[0].configuration.express).toBe(false)
-  expect(d.quotes[0].total_cents).toBe(2699)
+  expect(d.quotes.at(-1)!.configuration.express).toBe(false)
+  expect(d.quotes.at(-1)!.total_cents).toBe(2699)
   await page
     .getByRole('radio', { name: 'Express turnaround', exact: false })
     .check()
@@ -192,9 +190,7 @@ test('standard is the default and selecting express requires a fresh itemized qu
       exact: true,
     }),
   ).toHaveCount(0)
-  await page
-    .getByRole('button', { name: 'Request quote', exact: false })
-    .click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   await expect(page.locator('.booking-express-quoted')).toContainText(
     d.service.express_turnaround,
   )
@@ -203,8 +199,8 @@ test('standard is the default and selecting express requires a fresh itemized qu
       .locator('.booking-reviewed .booking-summary-line')
       .filter({ hasText: 'Express turnaround' }),
   ).toContainText('€7.99')
-  expect(d.quotes[1].configuration.express).toBe(true)
-  expect(d.quotes[1].total_cents).toBe(3498)
+  expect(d.quotes.at(-1)!.configuration.express).toBe(true)
+  expect(d.quotes.at(-1)!.total_cents).toBe(3498)
   await page.reload()
   await expect(
     page.getByRole('radio', { name: 'Express turnaround', exact: false }),
@@ -214,7 +210,7 @@ test('standard is the default and selecting express requires a fresh itemized qu
       name: 'Confirm booking',
       exact: true,
     }),
-  ).toHaveCount(0)
+  ).toBeEnabled()
 })
 test('free express remains selectable and withdrawn saved express is removed before a new quote', async ({
   page,
@@ -225,15 +221,13 @@ test('free express remains selectable and withdrawn saved express is removed bef
   await page
     .getByRole('radio', { name: 'Express turnaround', exact: false })
     .check()
-  await page
-    .getByRole('button', { name: 'Request quote', exact: false })
-    .click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   await expect(
     page
       .locator('.booking-reviewed .booking-summary-line')
       .filter({ hasText: 'Express turnaround' }),
   ).toContainText('€0.00')
-  expect(d.quotes[0].configuration.express).toBe(true)
+  expect(d.quotes.at(-1)!.configuration.express).toBe(true)
   d.service.express = false
   await page.reload()
   await expect(
@@ -248,11 +242,9 @@ test('free express remains selectable and withdrawn saved express is removed bef
     page.getByRole('radio', { name: 'Standard turnaround', exact: true }),
   ).toHaveCount(0)
   await expect(
-    page.getByRole('button', { name: 'Request quote', exact: false }),
-  ).toBeEnabled()
-  await page
-    .getByRole('button', { name: 'Request quote', exact: false })
-    .click()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   expect(d.quotes.at(-1)?.configuration.express).toBe(false)
 })
 test('profile advertises the optional fee and is responsive on a narrow screen', async ({
