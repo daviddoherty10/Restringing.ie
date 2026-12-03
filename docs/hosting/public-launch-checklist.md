@@ -24,7 +24,9 @@ Use this list before opening paid bookings on the public domain. Record the date
 ## 4. Rehearse production and decide whether to open
 
 - [ ] **Verify the production deploy and rollback.** Confirm Coolify serves the intended commit over HTTPS, the correct domain routes reach the marketplace, and the API is ready after migrations. Record the last working release and rehearse rolling back safely with the current database schema. [Deployment guide](../../deploy/README.md)
-- [ ] **Prove backup recovery.** Restore a recent PostgreSQL backup to an isolated environment. Check orders, inventory and catalogue images, and record how long recovery took and how much data could be lost.
+- [ ] **Prove backup recovery.** Restore a recent PostgreSQL backup to an isolated environment. Check orders, inventory and catalogue images, and record how long recovery took and how much data could be lost. [Recovery procedure](backup-recovery.md)
+  - [x] Rehearse the dump and restore process with a populated local preview on PostgreSQL 17.
+  - [ ] Recover the latest hosted backup and record hosted recovery timing and backup age.
 - [ ] **Test monitoring and provider alerts.** Verify uptime and readiness alerts reach a named person. Check sanitized application errors in PostHog, SMS sign-in failures and Stripe webhook delivery. Confirm where to look for deploy, database and payment failures. [Monitoring guide](observability.md)
 - [ ] **Run the launch rehearsal.** On a phone and desktop, sign in, book a full bed and a hybrid, verify the price and payment, receive the confirmation, and track the order through collection. Run the assigned stringer's workflow and check staff and admin permissions. Repeat keyboard and accessibility checks on the launch build.
 - [ ] **Make the go or no-go decision.** Record who approved launch, which stringers are enabled and when the team will check the first real bookings. Agree how to pause new bookings while keeping existing orders accessible if something goes wrong.

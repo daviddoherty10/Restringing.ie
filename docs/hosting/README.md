@@ -5,5 +5,6 @@
 3. [Observability](observability.md) covers health checks, logs, external uptime monitoring and PostHog.
 4. [Public launch to-do list](public-launch-checklist.md) covers booking, payments, pilot readiness and the release decision.
 5. [Compliance release checklist](compliance-launch-checklist.md) covers the legal and operational sign-offs.
+6. [Backup recovery](backup-recovery.md) explains the disposable restore drill and the hosted rehearsal.
 
 For provider-specific configuration, see [phone sign-in](../engineering/phone-auth.md), [order SMS](../engineering/notifications-team-and-images.md), [subscriptions](../engineering/subscriptions-and-cash.md) and [online racket payments](../engineering/racket-payments.md).
