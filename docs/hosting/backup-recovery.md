@@ -12,6 +12,14 @@ The drill starts two disposable PostgreSQL 17 containers on loopback ports. It a
 
 On 3 December 2026, the restored database matched the source row counts and checksums for orders, order status history, inventory lots, reservations, movements, catalogue variants, business images and migration history. It recovered **8 orders, 192 inventory lots, 8 reservations and both sample photos**. The dump was about 322 KB and the restore and checks took 2 seconds on the local machine. Use these numbers as fixture evidence. Hosted recovery time and tolerated data loss depend on the actual backup and need their own measurement.
 
+## Hosted recovery result on 4 December 2026
+
+A fresh custom-format dump from hosted preview PostgreSQL 17.12 restored in one transaction on the same host, in a disposable PostgreSQL container with no network access. The archive was 3.7 MB and took 1 second to create. The restore and database checks took 5 seconds.
+
+The recovered schema was version 27. Row counts and checksums matched for accounts, orders, status and payment history, checkout attempts, stock reservations, grip inventory and catalogue variants, including five stored string photos. The hosted database held no tracked string lots or business images at the time. The seeded local drill above covers both. The temporary archive and recovery container were removed and the hosted marketplace remained available after the drill.
+
+Coolify showed zero backup schedules for the marketplace application. This drill used a fresh on-server snapshot. Configure a scheduled off-server PostgreSQL backup and repeat the rehearsal from that archive with the application connected to the isolated recovery database. Record the archive age and the full time to recover a usable application.
+
 ## Hosted recovery rehearsal before launch
 
 1. Retrieve the latest scheduled backup from the off-server destination. Record its creation time, completion status, PostgreSQL version and format. Keep the archive and any credentials in the authorised backup location.
