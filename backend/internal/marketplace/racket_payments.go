@@ -403,7 +403,7 @@ func (s *Store) RacketPaymentWebhook(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]bool{"received": true})
 		return
 	}
-	if !oneOf(event.Type, "checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "charge.refunded", "charge.dispute.created", "charge.dispute.closed") {
+	if !oneOf(event.Type, "checkout.session.completed", "checkout.session.expired", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "charge.refunded", "charge.dispute.created", "charge.dispute.closed") {
 		writeJSON(w, 200, map[string]bool{"received": true})
 		return
 	}
@@ -461,6 +461,22 @@ func (s *Store) reconcileRacketEvent(ctx context.Context, eventID, kind, account
 	}
 	if _, e = tx.Exec(ctx, `UPDATE order_checkout_attempts SET payment_intent=NULLIF($3,'') WHERE order_id=$1 AND session_id=$2`, id, c.ID, c.PaymentIntent); e != nil {
 		return e
+	}
+	if kind == "checkout.session.expired" && c.Status == "expired" && c.PaymentStatus == "unpaid" &&
+		o.Status == "placed" && o.PaymentStatus == "unpaid" {
+		// If a retry already replaced this attempt, the new checkout still needs the reservation.
+		closed, err := tx.Exec(ctx, `UPDATE order_checkout_attempts SET resolved=true WHERE account_id=$1 AND session_id=$2 AND NOT resolved`, account, object)
+		if err != nil {
+			return err
+		}
+		if closed.RowsAffected() == 1 {
+			if _, err = recordOrderStatus(ctx, tx, o, "", "cancelled"); err != nil {
+				return err
+			}
+			if _, err = tx.Exec(ctx, `INSERT INTO order_payment_events(order_id,from_status,to_status,reason) VALUES($1,'unpaid','unpaid','Stripe checkout expired. The booking was cancelled.')`, id); err != nil {
+				return err
+			}
+		}
 	}
 	if kind == "checkout.session.async_payment_failed" && !checkoutPaid(c) {
 		if _, e = tx.Exec(ctx, `UPDATE order_checkout_attempts SET resolved=true WHERE session_id=$1 AND account_id=$2`, object, account); e != nil {

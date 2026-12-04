@@ -226,8 +226,9 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 			t.Fatalf("concurrent webhook failed: %d", status)
 		}
 	}
+	wantStatus(t, racketEvent(f, "evt_expiry_after_payment", "checkout.session.expired", "acct_stringer", "cs_racket"), 200)
 	saved, _ = f.store.GetOrder(ctx, f.customer, o.ID)
-	if saved.PaymentStatus != "paid" || len(saved.PaymentEvents) != 1 {
+	if saved.Status != "placed" || saved.PaymentStatus != "paid" || len(saved.PaymentEvents) != 1 {
 		t.Fatal("duplicate payment event", saved)
 	}
 	confirmation, e := f.store.Confirmation(ctx, f.customer, o.ID)
@@ -259,6 +260,60 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 		t.Fatal("dispute not recorded")
 	}
 }
+func TestIntegrationExpiredCheckoutReleasesStockOnce(t *testing.T) {
+	f, p := paymentFixture(t)
+	ctx := context.Background()
+	grip, stock := gripFixture(t, f, 1)
+	f.booking.GripProductID = grip.ID
+	o := onlineOrder(t, f)
+	for i := 0; i < 2; i++ {
+		if _, err := f.store.StartOrderPayment(ctx, f.customer, o.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(p.keys) != 1 {
+		t.Fatalf("reopened an active checkout: %v", p.keys)
+	}
+	assertStringLedger(t, f, f.lot.ID, 1, 1)
+	assertGripLedger(t, f, stock.InventoryID, 1, 1)
+
+	_, err := f.store.Pool.Exec(ctx, `INSERT INTO order_checkout_attempts(order_id,account_id,session_id,expires_at,resolved)
+		VALUES($1,'acct_stringer','cs_previous',now(),true)`, o.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := p.session
+	p.session.ID, p.session.Status = "cs_previous", "expired"
+	wantStatus(t, racketEvent(f, "evt_old_expiry", "checkout.session.expired", "acct_stringer", "cs_previous"), 200)
+	assertStringLedger(t, f, f.lot.ID, 1, 1)
+	assertGripLedger(t, f, stock.InventoryID, 1, 1)
+	p.session = current
+	p.session.Status = "expired"
+	p.session.Total++
+	wantStatus(t, racketEvent(f, "evt_expiry", "checkout.session.expired", "acct_stringer", "cs_racket"), 503)
+	assertStringLedger(t, f, f.lot.ID, 1, 1)
+	p.session.Total--
+	for _, event := range []string{"evt_expiry", "evt_expiry", "evt_duplicate_expiry"} {
+		wantStatus(t, racketEvent(f, event, "checkout.session.expired", "acct_stringer", "cs_racket"), 200)
+	}
+	assertStringLedger(t, f, f.lot.ID, 1, 0)
+	assertGripLedger(t, f, stock.InventoryID, 1, 0)
+
+	saved, err := f.store.GetOrder(ctx, f.customer, o.ID)
+	if err != nil || saved.Status != "cancelled" || saved.PaymentStatus != "unpaid" ||
+		len(saved.Events) != 2 || len(saved.PaymentEvents) != 1 {
+		t.Fatalf("unexpected order after expiry: %+v, %v", saved, err)
+	}
+	_, err = f.store.StartOrderPayment(ctx, f.customer, o.ID)
+	wantProblem(t, err, "checkout_not_allowed")
+	wantNewOrderNotifications(t, f, o.ID, 0)
+	booking := f.booking
+	booking.PaymentMethod = "online"
+	if _, err := f.store.CreateQuote(ctx, f.other, f.shop.ID, booking); err != nil {
+		t.Fatalf("released stock should be available to another customer: %v", err)
+	}
+}
+
 func TestIntegrationCancelOnlineCheckoutExpiresBeforeReleasingStock(t *testing.T) {
 	f, p := paymentFixture(t)
 	ctx := context.Background()
@@ -277,6 +332,8 @@ func TestIntegrationCancelOnlineCheckoutExpiresBeforeReleasingStock(t *testing.T
 	if p.session.Status != "expired" {
 		t.Fatal("checkout not expired")
 	}
+	wantStatus(t, racketEvent(f, "evt_after_cancellation", "checkout.session.expired", "acct_stringer", "cs_racket"), 200)
+	assertStringLedger(t, f, f.lot.ID, 1, 0)
 }
 func TestRacketProviderUsesAccountsV2AndScopedCheckout(t *testing.T) {
 	calls := 0

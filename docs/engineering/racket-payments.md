@@ -29,8 +29,11 @@ transaction fee. Business subscriptions remain a separate Stripe integration.
 Payment becomes paid only after a signed webhook and a fresh Stripe lookup verify
 the account, session, order, amount, currency and environment. The browser return
 page cannot mark it paid. Checkout retries reuse a persisted attempt and provider
-idempotency key. Expired sessions can be replaced; an ambiguous attempt that
-outlives its expiry needs support reconciliation before another payment is opened.
+idempotency key. If Stripe confirms the active checkout expired unpaid, the app
+cancels the booking and releases any reserved strings and grips. If a retry has
+already opened a replacement checkout, the older expiry leaves that booking and
+its stock alone. An ambiguous attempt that outlives its expiry needs support
+reconciliation before another payment is opened.
 
 After the server records verified payment, the customer can open and download
 the booking confirmation from the order page. The download includes when the
@@ -84,6 +87,7 @@ Configure a **snapshot** destination for **connected accounts** at
 `RACKET_STRIPE_WEBHOOK_SECRET` and subscribe to:
 
 - `checkout.session.completed`
+- `checkout.session.expired`
 - `checkout.session.async_payment_succeeded`
 - `checkout.session.async_payment_failed`
 - `charge.refunded`
