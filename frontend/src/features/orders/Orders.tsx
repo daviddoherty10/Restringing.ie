@@ -113,7 +113,7 @@ function BookingDetails({ order }: { order: Order }) {
 function PayOnline({ order }: { order: Order }) {
  const [busy,setBusy]=useState(false),[error,setError]=useState('')
  async function pay(){if(busy)return;setBusy(true);setError('');try{const link=await marketplaceAPI.orderPaymentCheckout(order.id);window.location.assign(link.url)}catch(e){setError(e instanceof Error?e.message:'Payment is unavailable. Please retry.');setBusy(false)}}
- return <section className="tracking-card"><h2>Pay your stringer online</h2><p>Payment goes directly to your stringer's Stripe account. This page updates after Stripe confirms it.</p>{new URLSearchParams(window.location.search).get('payment')==='return'&&<p role="status">Waiting for payment confirmation. Refresh the order if it has not updated yet.</p>}<button type="button" disabled={busy} onClick={pay}>{busy?'Opening secure checkout…':'Pay online'}</button>{error&&<p role="alert">{error}</p>}</section>
+ return <section className="tracking-card"><h2>Pay your stringer online</h2><p>Pay {euro(order.total_cents)} through your stringer’s Stripe account.</p>{new URLSearchParams(window.location.search).get('payment')==='return'&&<p role="status">Waiting for payment confirmation. Refresh the order if it has not updated yet.</p>}<button type="button" disabled={busy} onClick={pay}>{busy?'Opening secure checkout…':'Pay online'}</button>{error&&<p role="alert">{error}</p>}</section>
 }
 function OrderDetail({ id }: { id: string }) {
   const load = useCallback(async () => {
@@ -146,6 +146,9 @@ function OrderDetail({ id }: { id: string }) {
     }
   }
   const order = live.data?.order
+  const onlineConfirmationAvailable = order?.payment_method === 'online' && order.payment_events?.some(event =>
+    event.to_status === 'paid' || order.total_cents > 0 && ['partially_refunded', 'refunded'].includes(event.to_status),
+  )
   return (
     <>
       {live.error && (
@@ -160,13 +163,15 @@ function OrderDetail({ id }: { id: string }) {
         <>
           <div className="orders-tracking-toolbar">
             <a href="/orders">← All my orders</a>
+            {onlineConfirmationAvailable && <a href={`/orders/${id}/confirmation`}>View booking confirmation</a>}
             <button onClick={live.refresh}>Refresh order</button>
           </div>
           {live.error && (
             <p role="status">The order below may be out of date.</p>
           )}
+          {live.data?.me.id === order.customer_id && order.payment_method === 'online' && order.payment_status === 'unpaid' && order.status !== 'cancelled' && !onlineConfirmationAvailable && <PayOnline order={order} />}
           <OrderWorkspace order={order} refreshOrder={live.refresh} />
-          <BookingDetails order={order} />{live.data?.me.id===order.customer_id&&order.payment_method==='online'&&order.payment_status==='unpaid'&&order.status!=='cancelled'&&<PayOnline order={order}/>}
+          <BookingDetails order={order} />
           {live.data?.me.id === order.customer_id &&
             order.status === 'placed' && (
               <section className="tracking-card">

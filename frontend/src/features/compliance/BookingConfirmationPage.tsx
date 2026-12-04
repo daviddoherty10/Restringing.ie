@@ -6,6 +6,7 @@ import {
 } from '../../components/layout/MarketplaceLayout'
 import { useRemote } from '../management/use-remote'
 import { LoadMessage } from '../management/dashboard-shared'
+import { dateTime } from '../tracking/tracking-utils'
 export default function BookingConfirmationPage({ id }: { id: string }) {
   const [retry, setRetry] = useState(0),
     load = useCallback(() => marketplaceAPI.bookingConfirmation(id), [id]),
@@ -25,20 +26,22 @@ export default function BookingConfirmationPage({ id }: { id: string }) {
     <div className="marketplace">
       <MarketplaceHeader />
       <main id="main-content" tabIndex={-1} className="marketplace-container" style={{ padding: '2rem 0' }}>
+        <a href={`/orders/${id}`}>Back to order</a>
         <h1>Booking confirmation</h1>
         <LoadMessage {...r} retry={() => setRetry((n) => n + 1)} />
         {r.data && (
           <>
-            <p>
-              Recorded {new Date(r.data.recorded_at).toLocaleString('en-IE')}.
-              Keep a copy of the exact booking and contractual information
-              below. This record is separate from confirmation that cash has
-              been paid.
-            </p>
+            {r.data.online_payment_recorded_at
+              ? <p>Stripe payment recorded on {dateTime(r.data.online_payment_recorded_at)}. Visit your order for the latest payment status.</p>
+              : <p>Payment on site is recorded separately on your order.</p>}
+            <p>Booking details and terms saved on {dateTime(r.data.recorded_at)}.</p>
             <button onClick={download}>Download confirmation</button>
-            <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-              {JSON.stringify(r.data.snapshot, null, 2)}
-            </pre>
+            <details>
+              <summary>View saved booking data</summary>
+              <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                {JSON.stringify(r.data.snapshot, null, 2)}
+              </pre>
+            </details>
           </>
         )}
       </main>

@@ -316,6 +316,11 @@
       "BookingConfirmation": {
         "additionalProperties": false,
         "properties": {
+          "online_payment_recorded_at": {
+            "description": "When the server first recorded a verified Stripe payment or refund for this booking.",
+            "format": "date-time",
+            "type": "string"
+          },
           "order_id": {
             "format": "uuid",
             "type": "string"
@@ -8572,6 +8577,7 @@
     },
     "/orders/{orderID}/confirmation": {
       "get": {
+        "description": "Online booking confirmations become available after verified payment has been recorded.",
         "operationId": "bookingConfirmation",
         "parameters": [
           {

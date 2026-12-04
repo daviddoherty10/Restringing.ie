@@ -1,6 +1,7 @@
 import { openManualStrings } from './booking-controls.ts'
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { readFile } from 'node:fs/promises'
 import { dashboardAPI, shopID } from './dashboard-fixture.ts'
 import { hybridsAPI } from './hybrids-fixture.ts'
 import { trackingAPI } from './tracking-fixture.ts'
@@ -139,6 +140,46 @@ test('only an online order offers checkout and a browser return never marks it p
   await expect(page.getByRole('heading', { name: 'Hosted payment preview', exact: true })).toBeVisible()
   f.order.payment_method = 'onsite'; await page.goto(`/orders/${f.order.id}`)
   await expect(page.getByRole('button', { name: 'Pay online', exact: true })).toHaveCount(0)
+})
+
+test('customers can download confirmation only after online payment is verified', async ({ page }) => {
+  const { order } = await trackingAPI(page)
+  order.status = 'placed'
+  order.payment_method = 'online'
+  order.payment_status = 'unpaid'
+  const path = `/orders/${order.id}`
+  const recordedAt = '2026-12-03T15:00:00Z'
+  const confirmation = {
+    order_id: order.id,
+    recorded_at: '2026-12-03T14:59:00Z',
+    online_payment_recorded_at: recordedAt,
+    snapshot: { order: { id: order.id, total_cents: order.total_cents } },
+  }
+  await page.route(`**/api/v1${path}/confirmation`, route => order.payment_status === 'unpaid'
+    ? route.fulfill({ status: 409, json: { error: { code: 'payment_confirmation_pending', message: 'Your booking confirmation will be available once Stripe verifies payment.' } } })
+    : route.fulfill({ json: confirmation }))
+
+  await page.goto(`${path}/confirmation`)
+  await expect(page.getByRole('alert')).toContainText('once Stripe verifies payment')
+  await expect(page.getByRole('button', { name: 'Download confirmation' })).toHaveCount(0)
+  await page.goto(`${path}?payment=return`)
+  const confirmationLink = page.getByRole('link', { name: 'View booking confirmation' })
+  await expect(page.getByText('Waiting for payment confirmation.', { exact: false })).toBeVisible()
+  await expect(page.getByText(/Pay €[\d.]+ through your stringer’s Stripe account/)).toBeVisible()
+  await expect(confirmationLink).toHaveCount(0)
+
+  order.payment_status = 'paid'
+  order.payment_events = [{ from_status: 'unpaid', to_status: 'paid', reason: 'Online payment confirmed by Stripe', created_at: recordedAt }]
+  await page.getByRole('button', { name: 'Refresh order', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Pay online', exact: true })).toHaveCount(0)
+  await confirmationLink.click()
+  await expect(page.getByText(/Stripe payment recorded on/)).toBeVisible()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download confirmation' }).click(),
+  ])
+  const downloaded = JSON.parse(await readFile(await download.path(), 'utf8'))
+  expect(downloaded).toEqual(confirmation)
 })
 
 test('the workshop cannot accept an online booking until payment is confirmed', async ({ page }) => {
