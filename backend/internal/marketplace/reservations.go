@@ -66,7 +66,7 @@ func reserveOrderItems(ctx context.Context, tx pgx.Tx, a Actor, o Order, r Racke
 // Transition every reservation still in the reserved state. This supports
 // multiple string components without assuming that an order has one stock row.
 // Existing allocations retain their units even if offering settings change later.
-func transitionReservations(ctx context.Context, tx pgx.Tx, a Actor, id, status string) error {
+func transitionReservations(ctx context.Context, tx pgx.Tx, actorID, id, status string) error {
 	type allocation struct {
 		component string
 		lot, grip *string
@@ -106,14 +106,14 @@ func transitionReservations(ctx context.Context, tx pgx.Tx, a Actor, id, status 
 			if _, e = tx.Exec(ctx, `UPDATE inventory_lots SET quantity=quantity+$2,reserved=reserved-$3 WHERE id=$1`, *item.lot, delta, item.quantity); e != nil {
 				return e
 			}
-			if _, e = tx.Exec(ctx, `INSERT INTO inventory_movements(lot_id,actor_id,quantity_delta,reserved_delta,reason,order_id) VALUES($1,$2,$3,$4,$5,$6)`, *item.lot, a.ID, delta, -item.quantity, reason, id); e != nil {
+			if _, e = tx.Exec(ctx, `INSERT INTO inventory_movements(lot_id,actor_id,quantity_delta,reserved_delta,reason,order_id) VALUES($1,$2,$3,$4,$5,$6)`, *item.lot, nullUUID(actorID), delta, -item.quantity, reason, id); e != nil {
 				return e
 			}
 		} else {
 			if _, e = tx.Exec(ctx, `UPDATE grip_inventory SET quantity=quantity+$2,reserved=reserved-$3 WHERE id=$1`, *item.grip, delta, item.quantity); e != nil {
 				return e
 			}
-			if _, e = tx.Exec(ctx, `INSERT INTO grip_inventory_movements(inventory_id,actor_id,quantity_delta,reserved_delta,reason,order_id) VALUES($1,$2,$3,$4,$5,$6)`, *item.grip, a.ID, delta, -item.quantity, reason, id); e != nil {
+			if _, e = tx.Exec(ctx, `INSERT INTO grip_inventory_movements(inventory_id,actor_id,quantity_delta,reserved_delta,reason,order_id) VALUES($1,$2,$3,$4,$5,$6)`, *item.grip, nullUUID(actorID), delta, -item.quantity, reason, id); e != nil {
 				return e
 			}
 		}
