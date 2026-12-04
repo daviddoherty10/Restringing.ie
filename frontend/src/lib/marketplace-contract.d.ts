@@ -909,10 +909,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Immutable, access-controlled booking and contractual snapshot
-         * @description Online booking confirmations become available after verified payment has been recorded.
-         */
+        /** Access-controlled booking and contractual snapshot, available after verified payment for online orders */
         get: operations["bookingConfirmation"];
         put?: never;
         post?: never;
@@ -1973,11 +1970,8 @@ export interface components {
             version_id: string;
         };
         BookingConfirmation: {
-            /**
-             * Format: date-time
-             * @description When the server first recorded a verified Stripe payment or refund for this booking.
-             */
-            online_payment_recorded_at?: string;
+            /** @description When the server first recorded a verified Stripe payment or refund for this booking. */
+            online_payment_recorded_at?: string | null;
             /** Format: uuid */
             order_id: string;
             /** Format: date-time */
