@@ -18,8 +18,6 @@ Use this list before opening paid bookings on the public domain. Record the date
   - [x] For online bookings, require verified payment before the stringer can accept and before the new-booking notification is sent. On 3 December 2026, Codex verified delayed and duplicate webhooks and payment review using [local integration tests](../../backend/internal/marketplace/racket_payments_test.go).
   - [ ] Require online payment at launch and finish the customer confirmation flow after payment.
   - [ ] Verify on the hosted preview that stock stays reserved during checkout and is released on expiry or cancellation. Test repeated attempts and delayed or duplicate webhooks in Stripe sandbox.
-  - [x] Add an online-only checkout setting that closes bookings for stringers who cannot accept Stripe payments.
-  - [ ] After the hosted Stripe rehearsal, set `BOOKING_REQUIRE_ONLINE_PAYMENT=true` and verify that customers can only book through Stripe.
 - [ ] **Test fees, cancellations and refunds.** Verify the fifth and sixth qualifying jobs, a month boundary, an active subscription and a fully refunded job. Rehearse a declined paid booking and a card dispute, including how the customer gets a refund and who supports the case. Verify reconciliation in sandbox before switching to live settings.
 - [ ] **Deliver order confirmation by email.** Configure the sender and delivery service, verify the sending domain and test a durable confirmation with the trader details, booking, price and applicable terms. Exercise retries and failed delivery. Confirm what happens when the customer has no email address on file.
 
@@ -45,4 +43,7 @@ Use this list before opening paid bookings on the public domain. Record the date
 - [ ] **Run the launch rehearsal.** On a phone and desktop, sign in, book a full bed and a hybrid, verify the price and payment, receive the confirmation, and track the order through collection. Run the assigned stringer's workflow and check staff and admin permissions. Repeat keyboard and accessibility checks on the launch build.
   - [x] Complete a local full-bed and hybrid booking through collection. On 3 December 2026, Codex verified the totals, confirmation records, onsite receipts, stock consumption, review eligibility, and permissions for the four demo roles. [Local rehearsal results](../demo/README.md#local-rehearsal-on-3-december-2026)
   - [ ] Repeat on the hosted launch build with SMS sign-in, Stripe payment, email confirmation, and a phone and desktop accessibility check.
+- [ ] **Switch on online-only bookings.** [Payment setup](../engineering/racket-payments.md#online-only-launch)
+  - [x] Implement the online-only setting. On 4 December 2026, Codex verified that it closes bookings for unready Stripe accounts and preserves existing onsite orders in [local integration tests](../../backend/internal/marketplace/racket_payments_test.go).
+  - [ ] After the hosted Stripe rehearsal, set `BOOKING_REQUIRE_ONLINE_PAYMENT=true` and verify that customers can only book through Stripe.
 - [ ] **Make the go or no-go decision.** Record who approved launch, which stringers are enabled and when the team will check the first real bookings. Agree how to pause new bookings while keeping existing orders accessible if something goes wrong.
