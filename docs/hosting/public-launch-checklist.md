@@ -4,9 +4,14 @@ Use this list before opening paid bookings on the public domain. Record the date
 
 ## 1. Set the launch scope
 
-- [ ] **Confirm how customers pay.** The current flow supports onsite payment and optional Stripe checkout. The intended launch flow takes payment online before confirming the booking. Agree the cutover for existing orders and stringers who have yet to connect Stripe. [Current payment flow](../engineering/racket-payments.md)
-- [ ] **Confirm business billing.** The agreed pay-as-you-go model is 5% after each stringer's first five completed, paid jobs per Irish calendar month, with a subscription option. Define partial refunds and disputes, the treatment of fully refunded jobs, and when fees are billed. The current allowance counts accepted bookings and can block further bookings. [Current billing rules](../engineering/subscriptions-and-cash.md)
-- [ ] **Decide whether lockers are part of day one.** The business roadmap calls for a controlled trial at one indoor location. If the trial remains a launch requirement, agree the venue and insurance, rehearse lost access, failed handovers and staffed recovery, then finish the trial before advertising locker drop-off. If launching with staffed handover first, confirm every launch listing can explain where to drop off and collect. [Pilot roadmap](../../business/implementation-roadmap.md)
+Decisions confirmed by the project owner on 4 December 2026.
+
+- [x] **Customers pay online.** Collect payment before confirming the booking. [Current payment flow](../engineering/racket-payments.md)
+- [x] **Set business pricing.** Each stringing business gets its first 20 completed, paid restrings free of the platform service charge over the lifetime of the business account. After that, pay-as-you-go costs 5% per qualifying restring. Plus costs €25 per month and includes unlimited restrings with zero per-booking platform service charge. [Current billing rules](../engineering/subscriptions-and-cash.md)
+- [x] **Include lockers at launch.** Complete the controlled trial at one indoor location before advertising locker drop-off. [Pilot roadmap](../../business/implementation-roadmap.md)
+- [ ] Agree the online-only cutover for existing orders and stringers who have yet to connect Stripe.
+- [ ] Confirm how Plus bookings count toward the lifetime allowance, when fees are billed, and how refunds and disputes affect the allowance and charges.
+- [ ] Confirm the locker venue and insurance. Rehearse lost access, failed handovers and staffed recovery, and record the trial results.
 
 ## 2. Finish the booking and payment flow
 
@@ -19,7 +24,7 @@ Use this list before opening paid bookings on the public domain. Record the date
   - [x] Make the customer confirmation available to view and download after verified online payment. On 3 December 2026, Codex verified the pending, paid and refunded paths in [payment integration tests](../../backend/internal/marketplace/racket_payments_test.go) and tested the download on [desktop and mobile](../../frontend/tests/e2e/racket-payments.spec.ts).
   - [ ] Require online payment at launch.
   - [ ] Verify on the hosted preview that stock stays reserved during checkout and is released on expiry or cancellation. Test repeated attempts and delayed or duplicate webhooks in Stripe sandbox.
-- [ ] **Test fees, cancellations and refunds.** Verify the fifth and sixth qualifying jobs, a month boundary, an active subscription and a fully refunded job. Rehearse a declined paid booking and a card dispute, including how the customer gets a refund and who supports the case. Verify reconciliation in sandbox before switching to live settings.
+- [ ] **Implement and test fees, cancellations and refunds.** Verify that the 20th and 21st qualifying lifetime jobs are treated correctly, the allowance carries over between months, and active Plus accounts pay no per-booking service charge. Cover plan changes and refunds once their rules are settled. Rehearse a declined paid booking and a card dispute, including how the customer gets a refund and who supports the case. Verify reconciliation in sandbox before switching to live settings.
 - [ ] **Deliver order confirmation by email.** Configure the sender and delivery service, verify the sending domain and test a durable confirmation with the trader details, booking, price and applicable terms. Exercise retries and failed delivery. Confirm what happens when the customer has no email address on file.
 
 ## 3. Prepare the launch businesses and support

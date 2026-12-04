@@ -2,6 +2,8 @@
 
 Updated 24 November 2026. This is a pre-launch planning pack for commercial partners, clubs, investors and enterprise advisers.
 
+See the [public launch scope](../docs/hosting/public-launch-checklist.md#1-set-the-launch-scope) for the pricing, online payment and locker decisions agreed on 4 December 2026. The financial projections below use the original planning assumptions.
+
 | Deliverable | File |
 | --- | --- |
 | Full proposal including locker costs and bibliography | [PDF](business-proposal.pdf) · [Editable Markdown](business-proposal.md) |
@@ -11,7 +13,7 @@ Updated 24 November 2026. This is a pre-launch planning pack for commercial part
 | Research references and gaps | [Sources](sources.md) |
 | Model inputs | [Assumptions JSON](financial-model/assumptions.json) |
 
-The proposal adds a pre-launch four-bay locker trial and proposes a €24,000 first-year funding ceiling. Appendix D includes the itemised cash analysis and overlays it on the five-year software baseline. The base forecast does not break even within five years. It distinguishes software present in source from planned products and unverified deployment readiness. Customer bookings are cash to the stringer; current Stripe code handles business subscriptions. The implemented free tier counts accepted bookings, whereas the original handoff proposed completed jobs.
+The proposal adds a pre-launch four-bay locker trial and proposes a €24,000 first-year funding ceiling. Appendix D includes the itemised cash analysis and overlays it on the five-year software baseline. The base forecast does not break even within five years. It distinguishes software present in source from planned products and unverified deployment readiness. The forecasts model cash payments to the stringer and a separate business subscription.
 
 All commercial forecasts and procurement allowances are estimates. No actual revenue, customers, funding, founder legal identity or signed partnership is claimed. Legal, tax and insurance questions require professional review. The revised locker estimates are planning allowances pending written quotes. The numerical contents of Tennis Ireland's large 2025 annual-report PDF could not be verified; the pack explains the older figures it uses.
 

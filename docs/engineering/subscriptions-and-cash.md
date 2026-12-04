@@ -1,5 +1,7 @@
 # Business plans and cash bookings
 
+This page describes the implemented billing rules. See the [launch scope](../hosting/public-launch-checklist.md#1-set-the-launch-scope) for the approved lifetime allowance, service charge and Plus plan.
+
 The marketplace charges the stringing business for a subscription. Racket payments are configured separately by each business; see [racket payments](racket-payments.md) for onsite cash/card and direct online checkout. There is no platform percentage fee or automatic upgrade. Paid-plan pricing is configured through a Stripe Price;
 the application and preview seed do not set a production price.
 

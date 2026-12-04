@@ -17,7 +17,7 @@
 .auth-brand-mark { display: block; margin-bottom: 1.375rem; }
 .auth-card h1 { margin: 0 0 .625rem; font-size: clamp(1.875rem, 6vw, 2.75rem); line-height: 1.08; letter-spacing: -.045em; }
 .auth-card p { margin: 0 0 1.25rem; line-height: 1.55; }
-.auth-card .auth-note { color: #4d6158; font-size: .875rem; }
+.auth-card .auth-note { color: var(--market-muted); font-size: .875rem; }
 .auth-card a { color: var(--plum); text-underline-offset: .18em; }
 .auth-card fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
 .auth-card label { display: grid; gap: .375rem; margin: 1rem 0 .875rem; font-weight: 650; font-size: .9375rem; }
