@@ -166,6 +166,16 @@
 .workshop-order-row h3 { margin: 0 0 .25rem; text-wrap: initial; }
 .workshop-order-row p { margin: 0 0 .25rem; color: var(--workshop-muted); }
 .workshop-order-row .manage-actions { margin: 0; max-width: 22rem; }
+.workshop-orders-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1.25rem; }
+.workshop-orders-controls label { flex: 1 1 8rem; max-width: 16rem; }
+.workshop-orders-controls button { white-space: nowrap; }
+.workshop-order-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; color: var(--market-muted); }
+.workshop-order-meta :is(time, strong) { white-space: nowrap; }
+.workshop-order-meta strong { color: var(--plum); }
+.workshop-orders .manage-order-details { overflow-wrap: anywhere; }
+.workshop-orders .manage-order-details h4:first-child { margin-top: 0; }
+.workshop-orders .manage-order-details a { color: var(--market-focus); text-decoration: underline; text-underline-offset: .2em; }
+.workshop-orders .manage-confirm .manage-actions { margin-top: .75rem; }
 .workshop-manage { --manage-feedback-surface: var(--market-soft); }
 .workshop-manage .manage-tabs { background: #ece9e1; }
 .workshop-manage .manage-order { border: 0; border-top: 1px solid var(--workshop-line); border-radius: 0; }
@@ -176,8 +186,12 @@
   .workshop .shared-account-links { padding: .375rem; }
 }
 @media (max-width: 850px) {
-  .workshop-manage .workshop-order-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .workshop-manage .workshop-order-row { grid-template-columns: minmax(0, 1fr) minmax(0, .6fr); }
   .workshop-order-row .manage-actions { grid-column: 1 / -1; max-width: none; }
+}
+@media (max-width: 620px) {
+  .workshop-manage .workshop-order-row { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .workshop-order-row .manage-actions { gap: .5rem; }
 }
 @media (max-width: 720px) {
   .workshop .shared-header-inner { width: 90%; min-height: 3.75rem; }
@@ -198,7 +212,7 @@
 .workshop-search .listing-contact { margin-bottom: 0; font-size: .875rem; }
 .workshop-search .listing-contact a { color: var(--workshop-action); }
 .workshop-manage .manage-order .workshop-order-stage { color: #233966; background: #e5ebf7; }
-.workshop-manage .manage-order .workshop-order-stage[data-stage=ready] { color: #254a34; background: #e3eee4; }
+.workshop-manage .manage-order .workshop-order-stage[data-stage=ready] { color: var(--plum); background: var(--market-search); }
 .workshop-home .button-light { color: var(--workshop-action); background: #fff; }
 .workshop-home .button-light:hover { background: var(--market-soft); }
 .workshop-home .footer-inner { color: var(--workshop-muted); flex-wrap: wrap; }
