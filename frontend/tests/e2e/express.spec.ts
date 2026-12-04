@@ -287,7 +287,9 @@ test('tracker shows the originally booked express terms separately from the read
   await expect(
     page.getByText('Awaiting your stringer’s estimate'),
   ).toBeVisible()
-  await expect(
-    page.getByRole('region', { name: 'Booking & payment' }),
-  ).toContainText('€7.99')
+  const details = page.getByRole('region', { name: 'Booking & payment' })
+  const expressPrice = details.getByText('€7.99', { exact: true })
+  await expect(expressPrice).toBeHidden()
+  await details.getByText('Price breakdown', { exact: true }).click()
+  await expect(expressPrice).toBeVisible()
 })

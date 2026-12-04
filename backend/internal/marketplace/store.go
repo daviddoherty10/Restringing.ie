@@ -13,12 +13,13 @@ import (
 )
 
 type Store struct {
-	Payments      *RacketPayments
-	JobSMS        *JobSMS
-	EnforceLegal  bool
-	EnforceTrader bool
-	Pool          *pgxpool.Pool
-	Billing       *BillingService
+	RequireOnlinePayment bool
+	Payments             *RacketPayments
+	JobSMS               *JobSMS
+	EnforceLegal         bool
+	EnforceTrader        bool
+	Pool                 *pgxpool.Pool
+	Billing              *BillingService
 }
 type DB interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
@@ -52,17 +53,22 @@ func authorize(ctx context.Context, db DB, a Actor, stringerID string, owner boo
 const capacitySQL = `(EXISTS(SELECT 1 FROM business_subscriptions bs WHERE bs.stringer_id=stringers.id AND bs.status='active' AND bs.paid_until>statement_timestamp()) OR (SELECT count(*) FROM booking_usage bu WHERE bu.stringer_id=stringers.id AND bu.accepted_at >= (date_trunc('month',statement_timestamp() AT TIME ZONE 'Europe/Dublin') AT TIME ZONE 'Europe/Dublin') AND bu.accepted_at < ((date_trunc('month',statement_timestamp() AT TIME ZONE 'Europe/Dublin')+interval '1 month') AT TIME ZONE 'Europe/Dublin'))<5)`
 const stringerCols = `id::text,name,description,area,county,approval_status,accepting_orders,(approval_status='approved' AND accepting_orders AND ` + capacitySQL + `)`
 
-const publicStringersFrom = ` FROM stringers LEFT JOIN trader_verifications tv ON tv.stringer_id=stringers.id AND tv.status='verified'
- WHERE approval_status='approved'`
-const publicStringerCols = stringerCols + `,tv.document->'public'`
+const publicPaymentJoin = ` LEFT JOIN stringer_payment_settings p ON p.stringer_id=stringers.id`
+const publicStringersFrom = ` FROM stringers LEFT JOIN trader_verifications tv ON tv.stringer_id=stringers.id AND tv.status='verified'` + publicPaymentJoin + ` WHERE approval_status='approved'`
+const publicStringerCols = stringerCols + `,tv.document->'public',COALESCE(p.online_enabled AND p.account_ready AND p.account_id IS NOT NULL,false),p.account_live`
 
 func (s *Stringer) scanFields() []any {
 	return []any{&s.ID, &s.Name, &s.Description, &s.Area, &s.County, &s.ApprovalStatus, &s.AcceptingOrders, &s.BookingAvailable}
 }
-func scanPublicStringer(row scanner) (Stringer, error) {
-	var s Stringer
-	err := row.Scan(append(s.scanFields(), &s.PublicIdentity)...)
-	return s, missing(err)
+func (s *Store) scanPublicStringer(row scanner) (Stringer, error) {
+	var result Stringer
+	var onlineReady bool
+	var live *bool
+	err := row.Scan(append(result.scanFields(), &result.PublicIdentity, &onlineReady, &live)...)
+	if s.RequireOnlinePayment && !s.paymentAccountReady(onlineReady, live) {
+		result.BookingAvailable = false
+	}
+	return result, missing(err)
 }
 func scanStringer(row scanner) (Stringer, error) {
 	var s Stringer
@@ -94,7 +100,7 @@ func (s *Store) ListStringers(ctx context.Context, f Filters) (Page[Stringer], e
      AND (strpos($1,',')=0 OR p.county=regexp_replace(listing_search_text(split_part($1,',',2)),'^(co|county) ',''))
  ) `
 	base := ` FROM stringers CROSS JOIN input
- LEFT JOIN trader_verifications tv ON tv.stringer_id=stringers.id AND tv.status='verified'
+ LEFT JOIN trader_verifications tv ON tv.stringer_id=stringers.id AND tv.status='verified'` + publicPaymentJoin + `
  CROSS JOIN LATERAL (SELECT listing_search_text(tv.document->'public'->>'address') AS address,
    regexp_replace(listing_search_text(stringers.county),'^(co|county) ','') AS county_name) loc
  CROSS JOIN LATERAL (SELECT input.query='' OR strpos(listing_search_text(name),input.query)>0
@@ -126,7 +132,7 @@ func (s *Store) ListStringers(ctx context.Context, f Filters) (Page[Stringer], e
 	}
 	defer rows.Close()
 	for rows.Next() {
-		v, err := scanPublicStringer(rows)
+		v, err := s.scanPublicStringer(rows)
 		if err != nil {
 			return out, err
 		}
@@ -135,7 +141,7 @@ func (s *Store) ListStringers(ctx context.Context, f Filters) (Page[Stringer], e
 	return out, rows.Err()
 }
 func (s *Store) GetStringer(ctx context.Context, id string) (Stringer, error) {
-	return scanPublicStringer(s.Pool.QueryRow(ctx, `SELECT `+publicStringerCols+publicStringersFrom+` AND id=$1 AND (NOT $2 OR tv.stringer_id IS NOT NULL)`, id, s.EnforceTrader))
+	return s.scanPublicStringer(s.Pool.QueryRow(ctx, `SELECT `+publicStringerCols+publicStringersFrom+` AND id=$1 AND (NOT $2 OR tv.stringer_id IS NOT NULL)`, id, s.EnforceTrader))
 }
 
 const variantCols = `v.id::text,p.id::text,p.brand,p.model,p.description,p.material,p.sport,v.gauge_mm::float8,v.colour,p.comfort,p.control,p.power,p.spin,p.durability,p.max_prestretch_percent,COALESCE(i.id::text,''),COALESCE(i.material_price_cents,0),COALESCE(i.available,false),COALESCE(i.track_stock,false),COALESCE(i.track_hybrid_stock,false),v.photo IS NOT NULL,p.shape`

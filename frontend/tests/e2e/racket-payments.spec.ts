@@ -86,6 +86,28 @@ test('customer choice is quoted, restored and invalidates an old quote when chan
   await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
 })
 
+test('online-only checkout moves an editable onsite draft to Stripe', async ({ page }) => {
+  const f = await hybridsAPI(page)
+  let onlineRequired = false
+  await page.route('**/payment-options', route => route.fulfill({ json: {
+    onsite_cash: !onlineRequired, onsite_card: false, online_enabled: true,
+    online_available: true, online_ready: true, online_configured: true, online_required: onlineRequired,
+  } }))
+  await page.goto(`/stringers/${shopID}/book`)
+  await openManualStrings(page)
+  await page.getByRole('button', { name: /Preview String 01/ }).click()
+  const price = page.getByRole('heading', { name: 'Price breakdown', exact: true })
+  await expect(price).toBeVisible()
+  expect(f.quotes.at(-1)?.configuration.payment_method).toBe('onsite')
+
+  onlineRequired = true
+  await page.reload()
+  await expect(page.getByText('Pay online through Stripe.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Pay onsite', exact: true })).toHaveCount(0)
+  await expect(price).toBeVisible()
+  expect(f.quotes.at(-1)?.configuration.payment_method).toBe('online')
+})
+
 test('online booking opens Stripe and retries checkout without creating a second order', async ({ page }) => {
   const f = await hybridsAPI(page)
   await page.route('**/payment-options', route => route.fulfill({ json: { onsite_cash: false, onsite_card: false, online_enabled: true, online_available: true, online_ready: true, online_configured: true } }))
@@ -135,7 +157,7 @@ test('only an online order offers checkout and a browser return never marks it p
   await page.route('https://checkout.stripe.com/**', route => route.fulfill({ contentType: 'text/html', body: '<h1>Hosted payment preview</h1>' }))
   await page.goto(`/orders/${f.order.id}?payment=return`)
   await expect(page.getByRole('heading', { name: 'Awaiting online payment' })).toBeVisible()
-  await expect(page.getByText(/Online payment: unpaid/)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Booking & payment' }).getByText('Awaiting online payment', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Pay online', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Hosted payment preview', exact: true })).toBeVisible()
   f.order.payment_method = 'onsite'; await page.goto(`/orders/${f.order.id}`)

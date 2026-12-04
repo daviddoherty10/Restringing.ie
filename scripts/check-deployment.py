@@ -11,7 +11,7 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FLAGS = ("BOOKING_LEGAL_ENFORCEMENT", "TRADER_VERIFICATION_ENFORCEMENT")
+FLAGS = ("BOOKING_LEGAL_ENFORCEMENT", "TRADER_VERIFICATION_ENFORCEMENT", "BOOKING_REQUIRE_ONLINE_PAYMENT")
 
 
 def render(filename, flag_values, image_tag=""):
@@ -34,8 +34,8 @@ def require(condition, message):
 
 
 def main():
-    for values in [("", ""), ("false", "false"), ("true", "false"),
-                   ("false", "true"), ("true", "true")]:
+    for values in [("", "", ""), ("false", "false", "false"), ("true", "false", "false"),
+                   ("false", "true", "false"), ("false", "false", "true"), ("true", "true", "true")]:
         source = render("compose.yml", values)
         prebuilt = render("compose.prebuilt.yml", values)
         for config in (source, prebuilt):
@@ -67,7 +67,7 @@ def main():
                     f"ghcr.io/daviddoherty10/restringing-ie-{service}:main-amd64",
                     f"{service} must default to its AMD64 image")
     for tag in ("main-arm64", "a926457d5b205320a94691ac4c04458e8bc1ae1b-amd64"):
-        config = render("compose.prebuilt.yml", ("", ""), tag)
+        config = render("compose.prebuilt.yml", ("", "", ""), tag)
         for service in ("api", "migrate", "web", "landing"):
             require(config["services"][service]["image"] ==
                     f"ghcr.io/daviddoherty10/restringing-ie-{service}:{tag}",

@@ -113,6 +113,76 @@ func racketEvent(f *fixture, eventID, kind, account, object string) *httptest.Re
 	Router(f.store, "http://localhost:5173").ServeHTTP(res, req)
 	return res
 }
+func TestIntegrationOnlineOnlyBookingCutover(t *testing.T) {
+	f, _ := paymentFixture(t)
+	ctx := context.Background()
+	if _, err := f.store.AddLot(ctx, f.owner, f.shop.ID, f.variant.ID, "set", 1, 12000); err != nil {
+		t.Fatal(err)
+	}
+	onsite := f.booking
+	onsite.PaymentMethod = "onsite"
+	quote, err := f.store.CreateQuote(ctx, f.customer, f.shop.ID, onsite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const originalKey = "before-online-cutover-key"
+	order, _, err := f.store.CreateOrder(ctx, f.customer, quote.ID, originalKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale, err := f.store.CreateQuote(ctx, f.customer, f.shop.ID, onsite)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f.store.RequireOnlinePayment = true
+	options, err := f.store.bookingPaymentOptions(ctx, f.store.Pool, f.shop.ID)
+	if err != nil || !options.OnlineRequired || !options.OnlineAvailable || options.OnsiteCash || options.OnsiteCard {
+		t.Fatalf("unexpected booking options: %+v, %v", options, err)
+	}
+	saved, err := f.store.PaymentSettings(ctx, f.owner, f.shop.ID)
+	if err != nil || !saved.OnsiteCash || !saved.OnlineRequired {
+		t.Fatalf("unexpected owner settings: %+v, %v", saved, err)
+	}
+	for _, method := range []string{"", "cash", "onsite"} {
+		onsite.PaymentMethod = method
+		_, err = f.store.CreateQuote(ctx, f.customer, f.shop.ID, onsite)
+		wantProblem(t, err, "online_payment_required")
+	}
+	_, _, err = f.store.CreateOrder(ctx, f.customer, stale.ID, "after-online-cutover-key")
+	wantProblem(t, err, "online_payment_required")
+	retry, _, err := f.store.CreateOrder(ctx, f.customer, quote.ID, originalKey)
+	if err != nil || retry.ID != order.ID {
+		t.Fatalf("onsite retry = %s, %v", retry.ID, err)
+	}
+	if _, err = f.store.UpdateStatus(ctx, f.owner, order.ID, "accepted"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.store.ConfirmOnsite(ctx, f.owner, order.ID, "cash"); err != nil {
+		t.Fatal(err)
+	}
+	onlineOrder(t, f)
+	shop, err := f.store.GetStringer(ctx, f.shop.ID)
+	if err != nil || !shop.BookingAvailable {
+		t.Fatalf("ready listing should be bookable: %+v, %v", shop, err)
+	}
+
+	if _, err = f.store.Pool.Exec(ctx, `UPDATE stringer_payment_settings SET account_ready=false WHERE stringer_id=$1`, f.shop.ID); err != nil {
+		t.Fatal(err)
+	}
+	shop, err = f.store.GetStringer(ctx, f.shop.ID)
+	if err != nil || shop.BookingAvailable {
+		t.Fatalf("unready profile should be visible with booking closed: %+v, %v", shop, err)
+	}
+	listings, err := f.store.ListStringers(ctx, Filters{Query: f.shop.Name, Page: 1, PageSize: 20})
+	if err != nil || len(listings.Data) != 1 || listings.Data[0].ID != f.shop.ID || listings.Data[0].BookingAvailable {
+		t.Fatalf("unready listing should be visible with booking closed: %+v, %v", listings, err)
+	}
+	onsite.PaymentMethod = "online"
+	_, err = f.store.CreateQuote(ctx, f.customer, f.shop.ID, onsite)
+	wantProblem(t, err, "payment_method_unavailable")
+}
+
 func TestIntegrationPaymentSettingsPermissionsAndOnsiteReceipt(t *testing.T) {
 	f, p := paymentFixture(t)
 	_ = p

@@ -30,7 +30,7 @@ test('live tracker follows real stages, preserves setup and handles cancelled or
     page.getByText('Your racket is ready', { exact: true }),
   ).toBeVisible()
   await expect(
-    page.getByText('Cash due directly to the stringer', { exact: false }),
+    page.getByText('Cash due onsite', { exact: true }),
   ).toBeVisible()
   f.order.status = 'completed'
   await page.getByRole('button', { name: 'Refresh order', exact: true }).click()

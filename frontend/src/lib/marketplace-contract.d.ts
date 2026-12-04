@@ -2578,6 +2578,7 @@ export interface components {
             online_configured: boolean;
             online_enabled: boolean;
             online_ready: boolean;
+            online_required?: boolean;
             onsite_card: boolean;
             onsite_cash: boolean;
         };
