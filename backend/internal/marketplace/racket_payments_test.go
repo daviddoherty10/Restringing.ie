@@ -169,6 +169,13 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 	ctx := context.Background()
 	o := onlineOrder(t, f)
 	wantNewOrderNotifications(t, f, o.ID, 0)
+	confirmationPath := "/orders/" + o.ID + "/confirmation"
+	wantStatus(t, f.request(t, http.MethodGet, confirmationPath, nil, f.customer, nil), http.StatusConflict)
+	wantStatus(t, f.request(t, http.MethodGet, confirmationPath, nil, f.other, nil), http.StatusNotFound)
+	var originalSnapshot json.RawMessage
+	if e := f.store.Pool.QueryRow(ctx, `SELECT snapshot FROM booking_confirmations WHERE order_id=$1`, o.ID).Scan(&originalSnapshot); e != nil {
+		t.Fatal(e)
+	}
 	if _, e := f.store.StartOrderPayment(ctx, f.other, o.ID); e == nil {
 		t.Fatal("foreign checkout")
 	}
@@ -199,6 +206,8 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 		t.Fatal("async unpaid session marked paid")
 	}
 	wantNewOrderNotifications(t, f, o.ID, 0)
+	_, e = f.store.Confirmation(ctx, f.customer, o.ID)
+	wantProblem(t, e, "payment_confirmation_pending")
 	p.session.PaymentStatus = "paid"
 	p.session.Total++
 	wantStatus(t, racketEvent(f, "evt_wrong", "checkout.session.async_payment_succeeded", "acct_stringer", "cs_racket"), 503)
@@ -221,6 +230,12 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 	if saved.PaymentStatus != "paid" || len(saved.PaymentEvents) != 1 {
 		t.Fatal("duplicate payment event", saved)
 	}
+	confirmation, e := f.store.Confirmation(ctx, f.customer, o.ID)
+	if e != nil || confirmation.OnlinePaymentRecordedAt == nil || !confirmation.OnlinePaymentRecordedAt.Equal(saved.PaymentEvents[0].CreatedAt) || string(confirmation.Snapshot) != string(originalSnapshot) {
+		t.Fatalf("verified confirmation did not preserve the saved booking: %+v, %v", confirmation, e)
+	}
+	wantStatus(t, f.request(t, http.MethodGet, confirmationPath, nil, f.customer, nil), http.StatusOK)
+	wantStatus(t, f.request(t, http.MethodGet, confirmationPath, nil, f.other, nil), http.StatusNotFound)
 	wantNewOrderNotifications(t, f, o.ID, 1)
 	for _, status := range []string{"accepted", "received", "in_progress"} {
 		if _, e = f.store.UpdateStatus(ctx, f.owner, o.ID, status); e != nil {
@@ -233,6 +248,10 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 	saved, _ = f.store.GetOrder(ctx, f.customer, o.ID)
 	if saved.PaymentStatus != "refunded" {
 		t.Fatal("late paid event undid refund")
+	}
+	refunded, e := f.store.Confirmation(ctx, f.customer, o.ID)
+	if e != nil || refunded.OnlinePaymentRecordedAt == nil || !refunded.OnlinePaymentRecordedAt.Equal(*confirmation.OnlinePaymentRecordedAt) || string(refunded.Snapshot) != string(originalSnapshot) {
+		t.Fatalf("refund changed the historical confirmation: %+v, %v", refunded, e)
 	}
 	wantStatus(t, racketEvent(f, "evt_dispute", "charge.dispute.created", "acct_stringer", "dp_racket"), 200)
 	saved, _ = f.store.GetOrder(ctx, f.customer, o.ID)
@@ -394,6 +413,10 @@ func TestIntegrationRefundBeforeCheckoutEventDoesNotRegress(t *testing.T) {
 	saved, e := f.store.GetOrder(ctx, f.customer, o.ID)
 	if e != nil || saved.PaymentStatus != "refunded" {
 		t.Fatal("refund-first event lost", saved, e)
+	}
+	confirmation, e := f.store.Confirmation(ctx, f.customer, o.ID)
+	if e != nil || confirmation.OnlinePaymentRecordedAt == nil || !confirmation.OnlinePaymentRecordedAt.Equal(saved.PaymentEvents[0].CreatedAt) {
+		t.Fatalf("refund-first booking lost its historical payment record: %+v, %v", confirmation, e)
 	}
 	wantNewOrderNotifications(t, f, o.ID, 0)
 }

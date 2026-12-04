@@ -316,6 +316,18 @@
       "BookingConfirmation": {
         "additionalProperties": false,
         "properties": {
+          "online_payment_recorded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the server first recorded a verified Stripe payment or refund for this booking."
+          },
           "order_id": {
             "format": "uuid",
             "type": "string"
@@ -8614,7 +8626,7 @@
             "bearerSession": []
           }
         ],
-        "summary": "Immutable, access-controlled booking and contractual snapshot"
+        "summary": "Access-controlled booking and contractual snapshot, available after verified payment for online orders"
       }
     },
     "/orders/{orderID}/messages": {

@@ -49,9 +49,10 @@ type CheckoutDisclosure struct {
 	Document  *LegalDocument `json:"document,omitempty"`
 }
 type BookingConfirmation struct {
-	OrderID    string          `json:"order_id"`
-	RecordedAt time.Time       `json:"recorded_at"`
-	Snapshot   json.RawMessage `json:"snapshot"`
+	OrderID                 string          `json:"order_id"`
+	RecordedAt              time.Time       `json:"recorded_at"`
+	OnlinePaymentRecordedAt *time.Time      `json:"online_payment_recorded_at,omitempty"`
+	Snapshot                json.RawMessage `json:"snapshot"`
 }
 
 func auditCompliance(ctx context.Context, db DB, a Actor, kind, id, action string) error {
@@ -213,11 +214,25 @@ func (s *Store) recordConfirmation(ctx context.Context, tx pgx.Tx, a Actor, o Or
 	return e
 }
 func (s *Store) Confirmation(ctx context.Context, a Actor, id string) (BookingConfirmation, error) {
-	if _, e := s.GetOrder(ctx, a, id); e != nil {
+	o, e := s.GetOrder(ctx, a, id)
+	if e != nil {
 		return BookingConfirmation{}, e
 	}
 	var out BookingConfirmation
-	e := s.Pool.QueryRow(ctx, `SELECT order_id::text,recorded_at,snapshot FROM booking_confirmations WHERE order_id=$1`, id).Scan(&out.OrderID, &out.RecordedAt, &out.Snapshot)
+	if o.PaymentMethod == "online" {
+		// Keep the original snapshot intact and use recorded Stripe events as
+		// payment evidence, including when a refund arrived before the paid event.
+		for _, event := range o.PaymentEvents {
+			if event.To == "paid" || o.TotalCents > 0 && oneOf(event.To, "partially_refunded", "refunded") {
+				out.OnlinePaymentRecordedAt = &event.CreatedAt
+				break
+			}
+		}
+		if out.OnlinePaymentRecordedAt == nil {
+			return BookingConfirmation{}, problem(409, "payment_confirmation_pending", "Your booking confirmation will be available once Stripe verifies payment.")
+		}
+	}
+	e = s.Pool.QueryRow(ctx, `SELECT order_id::text,recorded_at,snapshot FROM booking_confirmations WHERE order_id=$1`, id).Scan(&out.OrderID, &out.RecordedAt, &out.Snapshot)
 	return out, missing(e)
 }
 func (s *Store) legalStartAllowed(ctx context.Context, tx pgx.Tx, order string) error {

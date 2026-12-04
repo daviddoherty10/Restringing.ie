@@ -32,6 +32,11 @@ page cannot mark it paid. Checkout retries reuse a persisted attempt and provide
 idempotency key. Expired sessions can be replaced; an ambiguous attempt that
 outlives its expiry needs support reconciliation before another payment is opened.
 
+After the server records verified payment, the customer can open and download
+the booking confirmation from the order page. The download includes when the
+server recorded the payment alongside the original booking and terms. It remains
+available after a refund. The order page shows the current payment status.
+
 The workshop can accept an online booking or start stringing only when Stripe
 has verified payment and there is no payment review outstanding. The new-booking
 notification is sent when the order first becomes eligible for acceptance. A
