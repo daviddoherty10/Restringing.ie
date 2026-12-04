@@ -2700,6 +2700,9 @@
           "online_ready": {
             "type": "boolean"
           },
+          "online_required": {
+            "type": "boolean"
+          },
           "onsite_card": {
             "type": "boolean"
           },

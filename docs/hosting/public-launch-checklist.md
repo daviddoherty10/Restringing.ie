@@ -18,6 +18,8 @@ Use this list before opening paid bookings on the public domain. Record the date
   - [x] For online bookings, require verified payment before the stringer can accept and before the new-booking notification is sent. On 3 December 2026, Codex verified delayed and duplicate webhooks and payment review using [local integration tests](../../backend/internal/marketplace/racket_payments_test.go).
   - [ ] Require online payment at launch and finish the customer confirmation flow after payment.
   - [ ] Verify on the hosted preview that stock stays reserved during checkout and is released on expiry or cancellation. Test repeated attempts and delayed or duplicate webhooks in Stripe sandbox.
+  - [x] Add an online-only checkout setting that closes bookings for stringers who cannot accept Stripe payments.
+  - [ ] After the hosted Stripe rehearsal, set `BOOKING_REQUIRE_ONLINE_PAYMENT=true` and verify that customers can only book through Stripe.
 - [ ] **Test fees, cancellations and refunds.** Verify the fifth and sixth qualifying jobs, a month boundary, an active subscription and a fully refunded job. Rehearse a declined paid booking and a card dispute, including how the customer gets a refund and who supports the case. Verify reconciliation in sandbox before switching to live settings.
 - [ ] **Deliver order confirmation by email.** Configure the sender and delivery service, verify the sending domain and test a durable confirmation with the trader details, booking, price and applicable terms. Exercise retries and failed delivery. Confirm what happens when the customer has no email address on file.
 

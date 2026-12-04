@@ -16,6 +16,7 @@ type Sport=Variant['sport']
 type Options=components['schemas']['BookingOptions']
 const eur=(c:number)=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(c/100)
 function problem(e:unknown){return e instanceof MarketplaceError?[e.message,...Object.values(e.fields)].join(' '):'The service is temporarily unavailable. Please retry.'}
+function paymentOptionsChanged(e: MarketplaceError) { return e.code === 'online_payment_required' || e.code === 'payment_method_unavailable' }
 function stockChanged(e:MarketplaceError){return ['out_of_stock','grip_out_of_stock','hybrid_out_of_stock'].includes(e.code)||!!e.fields.grip_product_id}
 export default function BookingPreview({id}:{id:string}){
  const [initialDraft]=useState(()=>loadBookingDraft(id))
@@ -37,7 +38,7 @@ export default function BookingPreview({id}:{id:string}){
  const [tensionBand,setTensionBand]=useState<Booking['tension_band']>(initialDraft?.tensionBand)
  const [racketID,setRacketID]=useState(initialDraft?.racketID??'')
  const [paymentOptions,setPaymentOptions]=useState<components['schemas']['PaymentOptions']|null>(null)
- const [paymentMethod,setPaymentMethod]=useState<'cash'|'onsite'|'online'>(initialDraft?.paymentMethod??(initialDraft?.attempt?'cash':'onsite'))
+ const [selectedPaymentMethod,setPaymentMethod]=useState<'cash'|'onsite'|'online'>(initialDraft?.paymentMethod??(initialDraft?.attempt?'cash':'onsite'))
  const [config,setConfig]=useState<Options|null>(null)
  const [variants,setVariants]=useState<Variant[]>([])
  const [variant,setVariant]=useState<Variant|null>(null)
@@ -97,6 +98,8 @@ export default function BookingPreview({id}:{id:string}){
  const tensionValid=(s:string)=>!!range&&enteredTension(s,tensionUnit,range.min_tension_centi_kg,range.max_tension_centi_kg,range.step_centi_kg)!==null
  const crossesActual=split?crosses:mains
  const onsiteTenders=[paymentOptions?.onsite_cash?'cash':'',paymentOptions?.onsite_card?'card':''].filter(Boolean).join(' or ')
+ const paymentMethod = !attempt && (paymentOptions?.online_required ||
+  !initialDraft && !onsiteTenders && paymentOptions?.online_available) ? 'online' : selectedPaymentMethod
  const stringPrice = stringSource === 'customer' ? service?.own_strings_cents ?? 0
   : hybrid ? variant && crossVariant ? Math.ceil((variant.material_price_cents + crossVariant.material_price_cents) / 2) : null
   : variant?.material_price_cents ?? null
@@ -137,7 +140,7 @@ export default function BookingPreview({id}:{id:string}){
   marketplaceAPI.savedRackets().then(r=>{if(active&&Array.isArray(r))setSavedRackets(r)}).catch(()=>{})
   return()=>{active=false}
  },[signedIn])
- useEffect(()=>{let active=true;marketplaceAPI.paymentOptions(id).then(p=>{if(active){setPaymentOptions(p);if(!initialDraft&& !p.onsite_cash&&!p.onsite_card&&p.online_available)setPaymentMethod('online')}}).catch(e=>{if(active)setError(problem(e))});return()=>{active=false}},[id,refresh,initialDraft])
+ useEffect(()=>{let active=true;marketplaceAPI.paymentOptions(id).then(p=>{if(active)setPaymentOptions(p)}).catch(e=>{if(active)setError(problem(e))});return()=>{active=false}},[id,refresh])
  useEffect(()=>{
   let active=true
   marketplaceAPI.stringer(id).then(data=>{if(active)setStringer(data)}).catch(()=>{})
@@ -225,7 +228,7 @@ export default function BookingPreview({id}:{id:string}){
     setPriceError(problem(e))
     if(e instanceof MarketplaceError){
      setFields(e.fields)
-     if(stockChanged(e))setRefresh(n=>n+1)
+     if(stockChanged(e)||paymentOptionsChanged(e))setRefresh(n=>n+1)
      if(e.status===401)setSignedIn(false)
     }
    }
@@ -249,7 +252,7 @@ export default function BookingPreview({id}:{id:string}){
   if(!attempt&&quote&&Date.parse(quote.expires_at)<=Date.now()){setPriorTotal(quote.total_cents);checkPriceAgain();return}
   const current=attempt??{quoteID:quote!.id,key:crypto.randomUUID()}
   storeDraft(current)
-  setAttempt(current);setOrderBusy(true);setError('')
+  setPaymentMethod(paymentMethod);setAttempt(current);setOrderBusy(true);setError('')
   try{
     const order=await marketplaceAPI.createOrder(current.quoteID,current.key,acceptance,paymentMethod)
     const online=order.payment_method==='online'
@@ -270,13 +273,15 @@ export default function BookingPreview({id}:{id:string}){
     if(e instanceof MarketplaceError){
      if(e.status===401)setSignedIn(false)
      if([404,409,422].includes(e.status)){
-      const recheck=['quote_changed','quote_expired','legal_terms_changed'].includes(e.code)
+      const paymentChanged=paymentOptionsChanged(e)
+      const recheck=paymentChanged||['quote_changed','quote_expired','legal_terms_changed'].includes(e.code)
       if(recheck)setError('')
       setPriorTotal(recheck?quote?.total_cents??null:null)
       setPricePaused(!recheck)
       setCheckedPrice(null);setAttempt(null);removeBookingDraft(id)
-      if(e.status!==409){setConfig(null);setServices(null);setRacketID('');setSport('');setTensionUnit('kg');setVariant(null);setVariants([])}
-      if(e.status!==409||stockChanged(e))setRefresh(n=>n+1)
+      if(paymentChanged)setPaymentOptions(null)
+      else if(e.status!==409){setConfig(null);setServices(null);setRacketID('');setSport('');setTensionUnit('kg');setVariant(null);setVariants([])}
+      if(e.status!==409||stockChanged(e)||paymentChanged)setRefresh(n=>n+1)
      }
     }
   }
@@ -371,7 +376,9 @@ export default function BookingPreview({id}:{id:string}){
       </span>
      </label>
     )}
-    {paymentOptions?.online_available&&(
+    {paymentOptions?.online_required && paymentOptions.online_available &&
+     <p className="booking-price-note">Pay online through Stripe.</p>}
+    {paymentOptions?.online_available&&!paymentOptions.online_required&&(
      <label className="booking-payment-option">
       <input type="radio" name="payment" value="online" aria-labelledby="booking-pay-online" aria-describedby="booking-pay-online-detail"
        checked={paymentMethod==='online'} onChange={()=>modify(()=>setPaymentMethod('online'))}/>
@@ -382,11 +389,11 @@ export default function BookingPreview({id}:{id:string}){
      </label>
     )}
     {paymentOptions&&!paymentValid&&!attempt&&(
-     <p role="alert">{onsiteTenders||paymentOptions.online_available?'Choose an available payment method.':'No payment methods are available right now.'}</p>
+     <p role="alert">{paymentOptions.online_required ? 'This stringer can’t take online bookings right now.' : onsiteTenders||paymentOptions.online_available ? 'Choose an available payment method.' : 'No payment methods are available right now.'}</p>
     )}
    </fieldset>
 
-   {!valid&&!quote&&!attempt&&!orderID&&<p role="status" className="booking-price-note">{quoteHint()}</p>}
+   {!valid&&!quote&&!attempt&&!orderID&&!(paymentOptions?.online_required&&!paymentOptions.online_available)&&<p role="status" className="booking-price-note">{quoteHint()}</p>}
    {canCheckPrice&&!quote&&!priceError&&<p role="status" className="booking-price-note">Checking final price…</p>}
    {priceError&&!orderID&&<div role="alert" className="booking-price-note">
     <p>{priceError}</p>

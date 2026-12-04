@@ -112,3 +112,8 @@ Official references: [Accounts v2 merchant setup](https://docs.stripe.com/connec
 [hosted onboarding](https://docs.stripe.com/connect/saas/tasks/onboard),
 [direct charges](https://docs.stripe.com/connect/direct-charges),
 [Checkout fulfilment](https://docs.stripe.com/checkout/fulfillment).
+
+
+## Online-only launch
+
+Set `BOOKING_REQUIRE_ONLINE_PAYMENT=true` in the deployment environment after the hosted Stripe sandbox rehearsal. New quotes and bookings then require online payment. Stringers without enabled, ready Stripe payments stay in the directory with booking closed. Existing onsite orders keep their agreed payment method and stringers can still record receipts.

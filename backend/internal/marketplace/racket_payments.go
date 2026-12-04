@@ -28,6 +28,7 @@ type PaymentSettingsInput struct {
 }
 type PaymentOptions struct {
 	PaymentSettingsInput
+	OnlineRequired   bool `json:"online_required,omitempty"`
 	OnlineAvailable  bool `json:"online_available"`
 	OnlineConfigured bool `json:"online_configured"`
 	OnlineReady      bool `json:"online_ready"`
@@ -36,14 +37,25 @@ type PaymentOptions struct {
 func paymentUnavailable() error {
 	return problem(503, "payment_unavailable", "Online payments are unavailable. Please retry or contact your stringer.")
 }
+func (s *Store) paymentAccountReady(ready bool, live *bool) bool {
+	return ready && s.Payments != nil && live != nil && *live == s.Payments.Live
+}
 func (s *Store) paymentOptions(ctx context.Context, db DB, id string) (PaymentOptions, error) {
 	var out PaymentOptions
 	var live *bool
-	e := db.QueryRow(ctx, `SELECT COALESCE(p.onsite_cash,true),COALESCE(p.onsite_card,false),COALESCE(p.online_enabled,false),COALESCE(p.account_ready,false),p.account_live FROM stringers s LEFT JOIN stringer_payment_settings p ON p.stringer_id=s.id WHERE s.id=$1`, id).Scan(&out.OnsiteCash, &out.OnsiteCard, &out.OnlineEnabled, &out.OnlineReady, &live)
+	e := db.QueryRow(ctx, `SELECT COALESCE(p.onsite_cash,true),COALESCE(p.onsite_card,false),COALESCE(p.online_enabled,false),COALESCE(p.account_ready AND p.account_id IS NOT NULL,false),p.account_live FROM stringers s LEFT JOIN stringer_payment_settings p ON p.stringer_id=s.id WHERE s.id=$1`, id).Scan(&out.OnsiteCash, &out.OnsiteCard, &out.OnlineEnabled, &out.OnlineReady, &live)
 	out.OnlineConfigured = s.Payments != nil
-	out.OnlineReady = out.OnlineReady && s.Payments != nil && live != nil && *live == s.Payments.Live
+	out.OnlineRequired = s.RequireOnlinePayment
+	out.OnlineReady = s.paymentAccountReady(out.OnlineReady, live)
 	out.OnlineAvailable = out.OnlineEnabled && out.OnlineReady
 	return out, missing(e)
+}
+func (s *Store) bookingPaymentOptions(ctx context.Context, db DB, id string) (PaymentOptions, error) {
+	out, err := s.paymentOptions(ctx, db, id)
+	if s.RequireOnlinePayment {
+		out.OnsiteCash, out.OnsiteCard = false, false
+	}
+	return out, err
 }
 func (s *Store) PaymentSettings(ctx context.Context, a Actor, id string) (PaymentOptions, error) {
 	if e := authorize(ctx, s.Pool, a, id, false); e != nil {
@@ -163,11 +175,14 @@ func (s *Store) StartPaymentOnboarding(ctx context.Context, a Actor, id string) 
 	return RedirectURL{URL: link}, nil
 }
 func (s *Store) validatePaymentChoice(ctx context.Context, db DB, id string, b Booking, q *Quote) error {
-	options, e := s.paymentOptions(ctx, db, id)
+	method := orderPaymentMethod(b)
+	if s.RequireOnlinePayment && method != "online" {
+		return problem(422, "online_payment_required", "New bookings require online payment.")
+	}
+	options, e := s.bookingPaymentOptions(ctx, db, id)
 	if e != nil {
 		return e
 	}
-	method := orderPaymentMethod(b)
 	if method == "cash" && !options.OnsiteCash || method == "onsite" && !options.OnsiteCash && !options.OnsiteCard || method == "online" && !options.OnlineAvailable || !oneOf(method, "cash", "onsite", "online") {
 		return problem(422, "payment_method_unavailable", "Choose a payment option currently offered by this stringer.")
 	}
@@ -580,7 +595,7 @@ func registerRacketPaymentPublic(r chi.Router, s *Store) {
 		if _, e := s.GetStringer(r.Context(), id); e != nil {
 			return nil, e
 		}
-		return s.paymentOptions(r.Context(), s.Pool, id)
+		return s.bookingPaymentOptions(r.Context(), s.Pool, id)
 	}))
 	r.Post("/payments/stripe/webhook", s.RacketPaymentWebhook)
 }

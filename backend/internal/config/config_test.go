@@ -9,16 +9,17 @@ func configEnv(t *testing.T) {
 	t.Helper()
 	t.Setenv("BOOKING_LEGAL_ENFORCEMENT", "")
 	t.Setenv("TRADER_VERIFICATION_ENFORCEMENT", "")
+	t.Setenv("BOOKING_REQUIRE_ONLINE_PAYMENT", "")
 	for _, k := range []string{"RACKET_PAYMENTS_PROVIDER", "RACKET_STRIPE_KEY", "RACKET_STRIPE_WEBHOOK_SECRET", "RACKET_STRIPE_ACCOUNT_WEBHOOK_SECRET", "JOB_SMS_PROVIDER", "JOB_SMS_ACCOUNT_SID", "JOB_SMS_MESSAGING_SERVICE_SID", "JOB_SMS_API_KEY_SID", "JOB_SMS_API_KEY_SECRET", "JOB_SMS_AUTH_TOKEN", "BILLING_PROVIDER", "STRIPE_SECRET_KEY", "STRIPE_MONTHLY_PRICE_ID", "STRIPE_WEBHOOK_SECRET", "API_ADDR", "AUTH_SMS_PROVIDER", "TWILIO_VERIFY_SERVICE_SID", "TWILIO_API_KEY_SID", "TWILIO_API_KEY_SECRET", "AUTH_RATE_LIMIT_KEY", "AUTH_ALLOWED_CALLING_CODES", "AUTH_TRUSTED_PROXY_CIDRS", "FRONTEND_ORIGIN"} {
 		t.Setenv(k, "")
 	}
 	t.Setenv("DATABASE_URL", "postgres://localhost/test")
 }
 
-func TestComplianceFlagsDefaultDisabledAndRequireExplicitBooleans(t *testing.T) {
+func TestBookingFlagsDefaultDisabledAndRequireExplicitBooleans(t *testing.T) {
 	for _, value := range []string{"", "false", "true", "TRUE", "1", "yes"} {
 		t.Run("value="+value, func(t *testing.T) {
-			for _, flag := range []string{"BOOKING_LEGAL_ENFORCEMENT", "TRADER_VERIFICATION_ENFORCEMENT"} {
+			for _, flag := range []string{"BOOKING_LEGAL_ENFORCEMENT", "TRADER_VERIFICATION_ENFORCEMENT", "BOOKING_REQUIRE_ONLINE_PAYMENT"} {
 				configEnv(t)
 				t.Setenv(flag, value)
 				c, err := Load()
@@ -33,7 +34,8 @@ func TestComplianceFlagsDefaultDisabledAndRequireExplicitBooleans(t *testing.T) 
 				}
 				wantLegal := flag == "BOOKING_LEGAL_ENFORCEMENT" && value == "true"
 				wantTrader := flag == "TRADER_VERIFICATION_ENFORCEMENT" && value == "true"
-				if c.EnforceLegal != wantLegal || c.EnforceTrader != wantTrader {
+				wantOnline := flag == "BOOKING_REQUIRE_ONLINE_PAYMENT" && value == "true"
+				if c.EnforceLegal != wantLegal || c.EnforceTrader != wantTrader || c.RequireOnlinePayment != wantOnline {
 					t.Fatalf("%s=%q activated the wrong workflow", flag, value)
 				}
 			}
