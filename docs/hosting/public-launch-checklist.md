@@ -44,7 +44,8 @@ Decisions confirmed by the project owner on 4 December 2026.
   - [ ] Rehearse a hosted web and API rollback with a known-good image pair. On 4 December 2026, Coolify’s rollback list showed only images from 16 November, so the verified fallback pair needs to be identified and retained before the rehearsal.
 - [ ] **Prove backup recovery.** Restore a recent PostgreSQL backup to an isolated environment. Check orders, inventory and catalogue images, and record how long recovery took and how much data could be lost. [Recovery procedure](backup-recovery.md)
   - [x] Rehearse the dump and restore process with a populated local preview on PostgreSQL 17.
-  - [ ] Recover the latest hosted backup and record hosted recovery timing and backup age.
+  - [x] Restore a fresh hosted preview backup to isolated PostgreSQL. On 4 December 2026, Codex verified the recovered records against the source in 5 seconds. [Hosted database rehearsal](backup-recovery.md#hosted-recovery-result-on-4-december-2026)
+  - [ ] Schedule an off-server PostgreSQL backup, then recover the latest scheduled archive and record its age and the time to restore a usable application.
 - [ ] **Test monitoring and provider alerts.** Verify uptime and readiness alerts reach a named person. Check sanitized application errors in PostHog, SMS sign-in failures and Stripe webhook delivery. Confirm where to look for deploy, database and payment failures. [Monitoring guide](observability.md)
   - [x] Rehearse a database outage locally. On 3 December 2026, Codex verified that readiness failed, liveness stayed healthy, the request ID identified the error in the API logs, and readiness recovered without an API restart. [Rehearsal results](observability.md#database-outage-and-recovery-rehearsal)
   - [ ] Send hosted uptime and readiness test alerts to the named responder. Verify hosted PostHog error capture, SMS failure visibility and Stripe webhook delivery.
