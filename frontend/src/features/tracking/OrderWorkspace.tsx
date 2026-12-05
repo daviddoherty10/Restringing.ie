@@ -503,6 +503,12 @@ export default function OrderWorkspace({
       </section>
       {order.status === 'completed' && tracking?.is_customer && <OrderReview key={`review:${order.id}`} order={order.id} />}
       <Conversation key={order.id} orderID={order.id} />
+      {tracking?.is_customer && (
+        <p className="tracking-card">
+          Need Restringing.ie to step in?{' '}
+          <a className="tracking-support-link" href={`/account/complaints?order=${encodeURIComponent(order.id)}`}>Report an order issue</a>
+        </p>
+      )}
     </div>
   )
 }

@@ -50,6 +50,41 @@ test('live tracker follows real stages, preserves setup and handles cancelled or
     page.getByRole('button', { name: 'Send message', exact: true }),
   ).toBeVisible()
 })
+test('a customer can report an issue from its order without copying order details', async ({ page }) => {
+  const { order } = await trackingAPI(page)
+  const reports: unknown[] = []
+  await page.route('**/api/v1/me/case-notifications', route => route.fulfill({ json: [] }))
+  await page.route('**/api/v1/me/cases*', async route => {
+    if (route.request().method() === 'POST') {
+      reports.push(route.request().postDataJSON())
+      return route.fulfill({ status: 201, json: { id: 'preview-case', status: 'pending' } })
+    }
+    return route.fulfill({ json: [] })
+  })
+
+  await page.goto(`/orders/${order.id}`)
+  await page.getByRole('link', { name: 'Report an order issue' }).click()
+  await expect(page.getByRole('heading', { name: 'Report an order issue' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Back to order/ })).toHaveAttribute('href', `/orders/${order.id}`)
+  await expect(page.getByLabel('Order ID')).toHaveCount(0)
+  await expect(page.getByLabel('Report type')).toHaveCount(0)
+  await page.getByLabel('What happened?').fill('My racket was unavailable at the agreed collection time.')
+  await page.getByRole('checkbox', { name: /I believe in good faith/ }).check()
+  await page.getByRole('button', { name: 'Submit report' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Report received' })).toContainText('preview-case')
+  expect(reports).toEqual([expect.objectContaining({
+    kind: 'order',
+    order_id: order.id,
+    location: `/orders/${order.id}`,
+    good_faith: true,
+  })])
+
+  await page.goto('/account/complaints')
+  await expect(page.getByLabel('Report type')).toHaveValue('listing')
+  await page.getByLabel('Report type').selectOption('order')
+  await expect(page.getByLabel('Order ID')).toBeVisible()
+})
+
 test('a requested collection date is separate from the confirmed estimate and safely retries', async ({
   page,
 }) => {

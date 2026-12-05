@@ -33,6 +33,7 @@ Decisions confirmed by the project owner on 4 December 2026.
 - [ ] **Onboard the first stringers.** Check public identity and contact details, service prices, stock, turnaround and handover instructions. Verify the review workflow and have each business accept and complete a test booking. Confirm Stripe account readiness for each stringer taking online payments.
 - [ ] **Publish reviewed terms and policies.** Confirm the operator, contracting trader and support contacts. Have the appropriate advisers review the actual booking and payment arrangements, then publish the final notices and activate the reviewed disclosures. Use the [compliance checklist](compliance-launch-checklist.md) for the detailed sign-offs.
 - [ ] **Assign support and incident owners.** Give customers a working help route. Rehearse failed sign-in, a lost or late racket, cancellations, refunds, disputes and a privacy request. Record who responds and how they escalate to the stringer or payment provider.
+  - [x] Add an order-specific help route. Customers can message the stringer or open a Restringing.ie support report from tracking. The report carries the order reference and shows a receipt and case updates.
 
 ## 4. Rehearse production and decide whether to open
 
