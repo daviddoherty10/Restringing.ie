@@ -470,3 +470,5 @@
   color: #f3dbd6;
 }
 .tracking-express{display:inline-block;max-width:100%;box-sizing:border-box;padding:10px 14px;background:var(--market-search);color:var(--plum);border-radius:7px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}.tracking-hero>.tracking-express{margin-top:24px}
+
+.tracking-support-link { text-decoration: underline; text-underline-offset: .18em; }
