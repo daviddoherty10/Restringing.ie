@@ -123,6 +123,22 @@ Official references: [Accounts v2 merchant setup](https://docs.stripe.com/connec
 [Checkout fulfilment](https://docs.stripe.com/checkout/fulfillment).
 
 
+## Hosted checkout expiry rehearsal
+
+On 5 December 2026, the enabled connected-account sandbox destination
+**Restringing.ie preview connected racket payments** was subscribed to
+`checkout.session.expired`. A Stripe CLI fixture from the connected sandbox
+account reached the hosted destination and Stripe reported zero pending
+deliveries. The fixture had no Restringing.ie order. The local integration tests
+cover releasing strings and grips, duplicate events and older sessions.
+
+To finish the hosted stock rehearsal, book a tracked string and grip using a
+designated preview test account and a sandbox-ready stringer. Verify stock is
+reserved while checkout is open. Leave the session unpaid and expire it in the
+connected Stripe sandbox. Verify that the order is cancelled and both items are
+available again. Resend that expiry event and verify the stock figures stay the
+same. Keep online-only booking off until the hosted rehearsal passes.
+
 ## Online-only launch
 
 Set `BOOKING_REQUIRE_ONLINE_PAYMENT=true` in the deployment environment after the hosted Stripe sandbox rehearsal. New quotes and bookings then require online payment. Stringers without enabled, ready Stripe payments stay in the directory with booking closed. Existing onsite orders keep their agreed payment method and stringers can still record receipts.
