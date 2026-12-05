@@ -96,6 +96,30 @@ for all 8 demo orders, 192 stock lots and 8 stock reservations after the rehears
 The rollback switch and read checks took about one second with the images
 already built locally.
 
+#### Published preview images on 5 December 2026
+
+Codex rehearsed the exact AMD64 images for the verified preview release
+[`6ac0e5d`](https://github.com/daviddoherty10/Restringing.ie/commit/6ac0e5ddc67ec66223b8ebe52e4c7722b33f9ca3)
+and fallback
+[`d4b948f`](https://github.com/daviddoherty10/Restringing.ie/commit/d4b948fa111f13c25e494939c63c9d44443f05c2).
+The drill used `deploy/compose.prebuilt.yml` in a disposable local Compose project
+with PostgreSQL 17 at schema 28 and fictional data. Keep both SHA-tagged web
+and API images available in GHCR. The fallback predates migration 28.
+
+With both pairs pulled, switch only `api` and `web` in the rehearsal project
+using `docker compose up -d --no-deps --force-recreate --pull never api web`
+with `IMAGE_TAG` set to the intended SHA plus `-amd64`. Keep the database,
+migration and landing containers in place. Check the release marker and API
+readiness after each switch.
+
+The verified fallback switch took two seconds locally and returning to the
+newer pair took one second, with both pairs already pulled. The signed-in
+order list and public inventory responses matched through both switches. The
+database and migration containers stayed in place at schema 28, and checksums
+matched for all eight fixture orders, 192 stock lots and eight reservations.
+The hosted preview continued serving the newer release. A live Coolify rollback
+and its recovery time still need a rehearsal.
+
 ### Preview access and provider settings
 
 A preview subdomain still needs access control if it is private. If the preview is private, put it behind proxy basic authentication or another access gateway. Keep Twilio and Stripe disabled or strictly in sandbox mode. Do not accept real transactions or personal data until the relevant flows and policies are ready. The main-domain landing page does not need these integrations.
