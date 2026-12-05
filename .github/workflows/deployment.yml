@@ -60,6 +60,13 @@ jobs:
           done
           python3 scripts/check-hosted-release.py "$VITE_RELEASE" \
             --preview http://127.0.0.1:8080 --landing http://127.0.0.1:8082
+          python3 scripts/check-hosted-release.py --availability-only \
+            --preview http://127.0.0.1:8080 --landing http://127.0.0.1:8082
+          if python3 scripts/check-hosted-release.py --availability-only \
+            --preview http://127.0.0.1:8080 --landing http://127.0.0.1:8080; then
+            echo 'Availability check accepted a marketplace on the landing route.'
+            exit 1
+          fi
           curl --silent --show-error http://127.0.0.1:8082/api/v1/health -o /tmp/landing-api-response
           if grep -q '"status":"ok"' /tmp/landing-api-response; then
             echo 'The landing service unexpectedly exposes the API health route.'

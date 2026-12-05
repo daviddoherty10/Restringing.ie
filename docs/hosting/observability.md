@@ -6,6 +6,14 @@ There is no need to run a separate monitoring stack on the application VPS yet.
 
 ## External uptime alerts
 
+The **Hosted availability** GitHub Actions workflow checks these routes every
+10 minutes after merging to the default branch. Each run reports the result for
+all three routes. Run it on demand from the Actions tab. Scheduled runs can be
+delayed and GitHub notifications depend on the workflow actor's settings.
+Use a dedicated uptime monitor for the launch alert and recovery rehearsal.
+[GitHub schedule limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+· [GitHub notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)
+
 Use a hosted monitor outside the Hetzner VPS, for example
 [Better Stack](https://betterstack.com/docs/uptime/monitoring-start/).
 Create these HTTP monitors after deploying the readiness endpoint:
