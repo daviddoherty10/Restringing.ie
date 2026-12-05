@@ -15,38 +15,57 @@ def get(url):
         return response.read().decode("utf-8")
 
 
+def check_landing(body):
+    if "Your next restring" not in body or 'id="root"' in body:
+        raise ValueError("Expected the coming-soon page")
+
+
+def check_marketplace(body, commit):
+    if 'id="root"' not in body:
+        raise ValueError("Expected the marketplace")
+    if commit is None:
+        return
+    served = re.search(r'<meta name="restringing-release" content="([0-9a-f]{40})"', body)
+    if not served:
+        raise ValueError("Marketplace did not report a build commit. Check the image and its VITE_RELEASE build value.")
+    if served[1] != commit:
+        raise ValueError(f"Marketplace serves {served[1]}; expected {commit}")
+    print(f"Marketplace serves {commit}")
+
+
+def check_readiness(body):
+    if json.loads(body) != {"status": "ok"}:
+        raise ValueError("Preview API did not report ready")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("commit", help="full Git commit SHA expected on the marketplace")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("commit", nargs="?", help="full Git commit SHA expected on the marketplace")
+    mode.add_argument("--availability-only", action="store_true", help="check the hosted routes without requiring a release SHA")
     parser.add_argument("--preview", default="https://preview.restringing.ie")
     parser.add_argument("--landing", default="https://restringing.ie")
     args = parser.parse_args()
-    if not re.fullmatch(r"[0-9a-f]{40}", args.commit):
+    if args.commit is not None and not re.fullmatch(r"[0-9a-f]{40}", args.commit):
         parser.error("commit must be a full lowercase Git SHA")
 
-    try:
-        landing = get(f"{args.landing.rstrip('/')}/")
-        if "Your next restring" not in landing or 'id="root"' in landing:
-            raise ValueError("Landing domain did not serve the coming-soon page")
-        print("Coming-soon page is reachable")
-
-        preview = args.preview.rstrip("/")
-        page = get(f"{preview}/")
-        if 'id="root"' not in page:
-            raise ValueError("Preview domain did not serve the marketplace")
-        readiness = json.loads(get(f"{preview}/api/v1/ready"))
-        if readiness != {"status": "ok"}:
-            raise ValueError("Preview API did not report ready")
-        print("Marketplace is reachable and API is ready")
-
-        served = re.search(r'<meta name="restringing-release" content="([0-9a-f]{40})"', page)
-        if not served:
-            raise ValueError("Marketplace did not report a build commit. Check the image and its VITE_RELEASE build value.")
-        if served[1] != args.commit:
-            raise ValueError(f"Marketplace serves {served[1]}; expected {args.commit}")
-        print(f"Marketplace serves {args.commit}")
-    except (OSError, ValueError) as error:
-        parser.exit(1, f"Release check failed: {error}\n")
+    preview = args.preview.rstrip("/")
+    checks = [
+        ("Coming-soon page", f"{args.landing.rstrip('/')}/", check_landing),
+        ("Marketplace", f"{preview}/", lambda body: check_marketplace(body, args.commit)),
+        ("API readiness", f"{preview}/api/v1/ready", check_readiness),
+    ]
+    failed = False
+    for name, url, check in checks:
+        try:
+            check(get(url))
+        except (OSError, ValueError) as error:
+            print(f"{name} failed ({url}): {error}")
+            failed = True
+        else:
+            print(f"{name} OK ({url})")
+    if failed:
+        parser.exit(1)
 
 
 if __name__ == "__main__":
