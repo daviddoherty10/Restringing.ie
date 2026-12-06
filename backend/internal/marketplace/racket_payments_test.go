@@ -405,6 +405,45 @@ func TestIntegrationCancelOnlineCheckoutExpiresBeforeReleasingStock(t *testing.T
 	wantStatus(t, racketEvent(f, "evt_after_cancellation", "checkout.session.expired", "acct_stringer", "cs_racket"), 200)
 	assertStringLedger(t, f, f.lot.ID, 1, 0)
 }
+func TestIntegrationStringerCancelsPaidBookingAndStripeRecordsRefund(t *testing.T) {
+	f, p := paymentFixture(t)
+	ctx := context.Background()
+	o := onlineOrder(t, f)
+	if _, err := f.store.StartOrderPayment(ctx, f.customer, o.ID); err != nil {
+		t.Fatal(err)
+	}
+	p.session.Status = "complete"
+	p.session.PaymentStatus = "paid"
+	p.session.PaymentIntent = "pi_racket"
+	wantStatus(t, racketEvent(f, "evt_paid_before_cancel", "checkout.session.completed", "acct_stringer", "cs_racket"), 200)
+	assertStringLedger(t, f, f.lot.ID, 1, 1)
+
+	cancelled, err := f.store.UpdateStatus(ctx, f.owner, o.ID, "cancelled")
+	if err != nil || cancelled.Status != "cancelled" || cancelled.PaymentStatus != "paid" {
+		t.Fatalf("cancelling must preserve the recorded payment: %+v, %v", cancelled, err)
+	}
+	assertStringLedger(t, f, f.lot.ID, 1, 0)
+	_, err = f.store.StartOrderPayment(ctx, f.customer, o.ID)
+	wantProblem(t, err, "checkout_not_allowed")
+
+	p.charge = RacketCharge{PaymentIntent: "pi_racket", Amount: o.TotalCents, Currency: "eur", Metadata: map[string]string{"order_id": o.ID}}
+	p.charge.Refunded = o.TotalCents / 2
+	wantStatus(t, racketEvent(f, "evt_partial_after_cancel", "charge.refunded", "acct_stringer", "ch_racket"), 200)
+	partiallyRefunded, err := f.store.GetOrder(ctx, f.customer, o.ID)
+	if err != nil || partiallyRefunded.Status != "cancelled" || partiallyRefunded.PaymentStatus != "partially_refunded" {
+		t.Fatalf("expected a cancelled order with a partial refund: %+v, %v", partiallyRefunded, err)
+	}
+	p.charge.Refunded = o.TotalCents
+	for i := 0; i < 2; i++ {
+		wantStatus(t, racketEvent(f, "evt_full_after_cancel", "charge.refunded", "acct_stringer", "ch_racket"), 200)
+	}
+	refunded, err := f.store.GetOrder(ctx, f.customer, o.ID)
+	if err != nil || refunded.Status != "cancelled" || refunded.PaymentStatus != "refunded" || len(refunded.PaymentEvents) != 3 {
+		t.Fatalf("expected exactly one full refund update: %+v, %v", refunded, err)
+	}
+	assertStringLedger(t, f, f.lot.ID, 1, 0)
+}
+
 func TestRacketProviderUsesAccountsV2AndScopedCheckout(t *testing.T) {
 	calls := 0
 	const returnURL = "https://app.test/manage?payments=return"

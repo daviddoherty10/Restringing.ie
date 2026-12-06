@@ -9,6 +9,7 @@ import { useLive } from './use-live'
 import {
   collectionDate,
   dateTime,
+  hasUnrefundedOnlinePayment,
   irishToday,
   localDateTime,
   stages,
@@ -258,6 +259,7 @@ export default function OrderWorkspace({
   const tracking = live.data?.tracking
   const stage = stages.find((s) => s.status === order.status)
   const cancelled = order.status === 'cancelled'
+  const refundFollowUp = cancelled && tracking?.is_customer && !order.payment_review_required && hasUnrefundedOnlinePayment(order)
   const awaitingPayment = order.status === 'placed' && order.payment_method === 'online' && order.payment_status === 'unpaid'
   const reached = cancelled
     ? Math.max(
@@ -297,11 +299,16 @@ export default function OrderWorkspace({
             ? 'Order cancelled'
             : awaitingPayment ? 'Awaiting online payment' : (stage?.title ?? 'Track your racket')}
         </h1>
-        <p>
+        {refundFollowUp ? (
+          <p>
+            <a className="tracking-support-link" href={`#conversation-${order.id}`}>Message your stringer</a>
+            {' '}about any refund. Your payment status updates when Stripe confirms a refund.
+          </p>
+        ) : <p>
           {cancelled
             ? 'This booking has been cancelled. You can still review its history and contact the stringer below.'
             : awaitingPayment ? 'Your stringer can accept this booking once Stripe confirms payment.' : stage?.description}
-        </p>
+        </p>}
         {tracking && (
           <>
             <a
