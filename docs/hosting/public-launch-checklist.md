@@ -62,5 +62,6 @@ Decisions confirmed by the project owner on 4 December 2026.
   - [ ] Repeat on the hosted launch build with SMS sign-in, Stripe payment, email confirmation, and a phone and desktop accessibility check.
 - [ ] **Switch on online-only bookings.** [Payment setup](../engineering/racket-payments.md#online-only-launch)
   - [x] Implement the online-only setting. On 4 December 2026, Codex verified that it closes bookings for unready Stripe accounts and preserves existing onsite orders in [local integration tests](../../backend/internal/marketplace/racket_payments_test.go).
+  - [x] Handle saved booking links when a stringer is unable to take required online payments. Customers see the booking status and a link back to the directory. [Desktop and mobile payment tests](../../frontend/tests/e2e/racket-payments.spec.ts) cover this state and reopening the saved setup when payments become available again.
   - [ ] After the hosted Stripe rehearsal, set `BOOKING_REQUIRE_ONLINE_PAYMENT=true` and verify that customers can only book through Stripe.
 - [ ] **Make the go or no-go decision.** Record who approved launch, which stringers are enabled and when the team will check the first real bookings. Agree how to pause new bookings while keeping existing orders accessible if something goes wrong.
