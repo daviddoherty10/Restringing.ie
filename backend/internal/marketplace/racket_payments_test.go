@@ -183,6 +183,70 @@ func TestIntegrationOnlineOnlyBookingCutover(t *testing.T) {
 	wantProblem(t, err, "payment_method_unavailable")
 }
 
+func TestIntegrationBookingPausePreservesExistingOnlineOrders(t *testing.T) {
+	f, p := paymentFixture(t)
+	ctx := context.Background()
+	f.store.RequireOnlinePayment = true
+	booking := f.booking
+	booking.PaymentMethod = "online"
+	if _, err := f.store.AddLot(ctx, f.owner, f.shop.ID, f.variant.ID, "set", 1, 12000); err != nil {
+		t.Fatal(err)
+	}
+	quote, err := f.store.CreateQuote(ctx, f.customer, f.shop.ID, booking)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const key = "booking-pause-existing-order"
+	order, _, err := f.store.CreateOrder(ctx, f.customer, quote.ID, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale, err := f.store.CreateQuote(ctx, f.other, f.shop.ID, booking)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	profile := ProfileInput{Name: f.shop.Name, AcceptingOrders: false}
+	if _, err = f.store.UpdateProfile(ctx, f.owner, f.shop.ID, profile); err != nil {
+		t.Fatal(err)
+	}
+	shop, err := f.store.GetStringer(ctx, f.shop.ID)
+	if err != nil || shop.BookingAvailable {
+		t.Fatalf("paused listing should remain visible with bookings closed: %+v, %v", shop, err)
+	}
+	_, err = f.store.CreateQuote(ctx, f.other, f.shop.ID, booking)
+	wantProblem(t, err, "stringer_unavailable")
+	_, _, err = f.store.CreateOrder(ctx, f.other, stale.ID, "booking-pause-stale-quote")
+	wantProblem(t, err, "stringer_unavailable")
+	retried, reused, err := f.store.CreateOrder(ctx, f.customer, quote.ID, key)
+	if err != nil || !reused || retried.ID != order.ID {
+		t.Fatalf("expected to recover the existing order: %+v, %v", retried, err)
+	}
+
+	if _, err = f.store.StartOrderPayment(ctx, f.customer, order.ID); err != nil {
+		t.Fatal(err)
+	}
+	p.session.Status = "complete"
+	p.session.PaymentStatus = "paid"
+	p.session.PaymentIntent = "pi_racket"
+	wantStatus(t, racketEvent(f, "evt_paid_while_paused", "checkout.session.completed", "acct_stringer", "cs_racket"), 200)
+	if _, err = f.store.UpdateStatus(ctx, f.owner, order.ID, "accepted"); err != nil {
+		t.Fatal(err)
+	}
+	tracked, err := f.store.GetOrder(ctx, f.customer, order.ID)
+	if err != nil || tracked.Status != "accepted" || tracked.PaymentStatus != "paid" {
+		t.Fatalf("customer cannot track the paid existing booking: %+v, %v", tracked, err)
+	}
+
+	profile.AcceptingOrders = true
+	if _, err = f.store.UpdateProfile(ctx, f.owner, f.shop.ID, profile); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.store.CreateQuote(ctx, f.other, f.shop.ID, booking); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestIntegrationPaymentSettingsPermissionsAndOnsiteReceipt(t *testing.T) {
 	f, p := paymentFixture(t)
 	_ = p

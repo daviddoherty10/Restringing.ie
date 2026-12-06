@@ -138,6 +138,30 @@ test('a saved booking link explains when a stringer cannot take required online 
   expect(f.quotes.at(-1)?.configuration.payment_method).toBe('online')
 })
 
+test('pausing a stringer hides the saved booking form and reopening restores the setup', async ({ page }) => {
+  const f = await hybridsAPI(page)
+  const business = f.businesses[0]
+  await page.goto(`/stringers/${shopID}/book`)
+  await openManualStrings(page)
+  await page.getByRole('button', { name: /Preview String 01/ }).click()
+  const price = page.getByRole('heading', { name: 'Price breakdown', exact: true })
+  await expect(price).toBeVisible()
+  const quoteCount = f.quotes.length
+
+  business.accepting_orders = false
+  await page.reload()
+  const notice = page.getByRole('heading', { name: 'Bookings paused', exact: true })
+  await expect(notice).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Find another stringer' })).toHaveAttribute('href', '/search')
+  await expect(page.getByRole('group', { name: 'Racket configuration' })).toHaveCount(0)
+  expect(f.quotes).toHaveLength(quoteCount)
+
+  business.accepting_orders = true
+  await page.reload()
+  await expect(price).toBeVisible()
+  await expect(notice).toHaveCount(0)
+})
+
 test('online booking opens Stripe and retries checkout without creating a second order', async ({ page }) => {
   const f = await hybridsAPI(page)
   await page.route('**/payment-options', route => route.fulfill({ json: { onsite_cash: false, onsite_card: false, online_enabled: true, online_available: true, online_ready: true, online_configured: true } }))
