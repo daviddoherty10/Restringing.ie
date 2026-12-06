@@ -2,15 +2,20 @@
 
 ## Local recovery drill
 
-From the repository root, with Docker, Go and Goose available, run:
+From the repository root, with Docker, Go, Goose and Python 3 available, run:
 
 ```sh
 sh scripts/check-preview-restore.sh
 ```
 
-The drill starts two disposable PostgreSQL 17 containers on loopback ports. It applies the current migrations to the first database and seeds fictional preview records plus a sample business image and string photo. It creates a custom-format dump and restores it into the second database in one transaction. If a SQL statement fails or the recovered records differ, the drill fails. Both containers, their volumes and the temporary dump are removed on exit.
+The drill starts two disposable PostgreSQL 17 containers on loopback ports. It applies the current migrations to the first database and seeds fictional preview records plus a sample business image and string photo. It creates a custom-format dump and restores it into the second database in one transaction. If a SQL statement fails or the recovered records differ, the drill fails. It then starts the real API on loopback with provider integrations disabled. It checks readiness, signs in with a fictional preview session, reads a recovered order and compares the bytes returned by both image routes. Both database containers, their volumes, the API process and the temporary dump are removed on exit.
 
 On 3 December 2026, the restored database matched the source row counts and checksums for orders, order status history, inventory lots, reservations, movements, catalogue variants, business images and migration history. It recovered **8 orders, 192 inventory lots, 8 reservations and both sample photos**. The dump was about 322 KB and the restore and checks took 2 seconds on the local machine. Use these numbers as fixture evidence. Hosted recovery time and tolerated data loss depend on the actual backup and need their own measurement.
+
+The updated drill restored a 321,501-byte archive and verified the API in
+about 3 seconds. It recovered 8 orders and returned the original bytes for
+the business image and string photo. The measurement starts with a built
+API binary and an available PostgreSQL image.
 
 ## Hosted recovery result on 4 December 2026
 
