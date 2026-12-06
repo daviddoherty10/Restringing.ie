@@ -91,6 +91,23 @@ backend approval gate blocks public listing/new bookings as applicable. Pausing
 new bookings does not cancel existing orders. Application reasons are recorded in
 the existing approval audit table; stock changes use the existing stock ledger.
 
+## Pause new bookings
+
+Use **Stringer dashboard → Settings → Profile**. Clear **Accept new bookings
+when approved** and select **Save business profile**. An administrator can open
+the business dashboard directly using its business link. For a marketplace-wide
+pause during launch, repeat this for each business accepting bookings and record
+which ones you changed.
+
+Check that each listing still opens, its booking button is gone, and a saved
+booking link shows **Bookings paused**. Confirm that customers can still track
+existing orders and finish payment on orders already created. The workshop can
+continue accepting and processing existing orders.
+
+When the incident is resolved, re-enable new bookings only for the businesses
+you paused. Check that the booking button returns and that a customer can get a
+new price. If online payments are required, Stripe must also be ready.
+
 ## Management API
 
 All paths are relative to `/api/v1` and require the existing verified session:
