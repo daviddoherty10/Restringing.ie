@@ -20,6 +20,26 @@ The recovered schema was version 27. Row counts and checksums matched for accoun
 
 Coolify showed zero backup schedules for the marketplace application. This drill used a fresh on-server snapshot. Configure a scheduled off-server PostgreSQL backup and repeat the rehearsal from that archive with the application connected to the isolated recovery database. Record the archive age and the full time to recover a usable application.
 
+## Schedule and verify an off-server backup
+
+1. Confirm which PostgreSQL instance the marketplace uses and record its database name, major version, and backup owner. Use an S3-compatible bucket off the application host. Keep it private, restrict backup credentials to the destination, and store them in Coolify's team storage settings or the backup runner's secret store. Keep recovery access available independently of the application host.
+2. If PostgreSQL is a standalone Coolify database resource, open **Backups → Add** on that resource, select the marketplace database, enable the S3 destination, and set the schedule and retention. Record the schedule's timezone. A backup of one database uses PostgreSQL custom format. Coolify's all-databases option instead produces a compressed SQL script, which requires a different restore command. [Coolify backup settings](https://coolify.io/docs/databases/backups) · [Coolify PostgreSQL backup formats](https://coolify.io/docs/databases/postgresql)
+3. If PostgreSQL runs inside the Compose application, schedule a backup job with access to that service. Have it create a single-database archive with `pg_dump --format=custom` and upload it to the private bucket. Alert the backup owner on a failed upload or when the newest successful off-server backup exceeds the agreed maximum age.
+4. Trigger a first backup, then verify the next unattended execution. Confirm the off-server upload succeeded and record the object identifier, backup creation time in UTC, file size, PostgreSQL version and format. Retrieve the file from the bucket using the recovery credentials and preflight it before the [hosted recovery rehearsal](#hosted-recovery-rehearsal-before-launch).
+
+### Preflight a custom-format archive
+
+On a trusted recovery machine, set `archive` to the path of the downloaded file. Use `pg_restore` from the PostgreSQL major version that produced the dump.
+
+```sh
+pg_restore --list "$archive" &&
+  pg_restore --file=/dev/null "$archive"
+```
+
+The first command reads the archive's table of contents. The second reads its payload without connecting to a database. Stop on either error and retrieve a known-good archive. A passing preflight checks readability. The isolated restore and application checks below establish whether the backup is usable.
+
+Log the backup age using the recorded creation time and the start of the drill. Time recovery from the start of retrieval until the application checks pass, and compare both measurements with the agreed recovery targets.
+
 ## Hosted recovery rehearsal before launch
 
 1. Retrieve the latest scheduled backup from the off-server destination. Record its creation time, completion status, PostgreSQL version and format. Keep the archive and any credentials in the authorised backup location.
