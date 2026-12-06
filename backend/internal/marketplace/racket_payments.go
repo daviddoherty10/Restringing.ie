@@ -270,6 +270,9 @@ func (s *Store) StartOrderPayment(ctx context.Context, a Actor, id string) (Redi
 	if o.PaymentMethod != "online" || o.PaymentStatus != "unpaid" || o.Status == "cancelled" {
 		return RedirectURL{}, problem(409, "checkout_not_allowed", "This order cannot start an online payment.")
 	}
+	if o.PaymentReviewRequired {
+		return RedirectURL{}, problem(409, "payment_under_review", "Payment is under review. Contact your stringer before trying to pay again.")
+	}
 	var account string
 	var live bool
 	if e = tx.QueryRow(ctx, `SELECT account_id,account_live FROM stringer_payment_settings WHERE stringer_id=$1`, business).Scan(&account, &live); e != nil {

@@ -255,6 +255,27 @@ test('customers can resume an unpaid booking from their orders', async ({ page }
   await expect(resume).toHaveCount(0)
 })
 
+test('customers see payment review and cannot restart an unpaid checkout during it', async ({ page }) => {
+  const { order } = await trackingAPI(page)
+  Object.assign(order, {
+    status: 'placed', payment_method: 'online', payment_status: 'unpaid', payment_review_required: true,
+  })
+  await page.goto('/orders')
+  const heading = page.getByRole('heading', { name: 'Payment under review', exact: true })
+  await expect(heading).toBeVisible()
+  await expect(page.getByRole('link', { name: /Continue to payment/ })).toHaveCount(0)
+  await page.getByRole('link', { name: /View order/ }).click()
+  await expect(heading).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pay online', exact: true })).toHaveCount(0)
+  const conversation = page.getByRole('link', { name: 'Open the order conversation' })
+  await expect(conversation).toHaveAttribute('href', `#conversation-${order.id}`)
+
+  order.payment_review_required = false
+  await page.getByRole('button', { name: 'Refresh order', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Pay online', exact: true })).toBeVisible()
+  await expect(heading).toHaveCount(0)
+})
+
 test('customers can download confirmation only after online payment is verified', async ({ page }) => {
   const { order } = await trackingAPI(page)
   order.status = 'placed'

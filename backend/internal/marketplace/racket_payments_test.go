@@ -666,6 +666,11 @@ func TestIntegrationOnlineBookingNotificationWaitsForPaymentReview(t *testing.T)
 	if e != nil || saved.PaymentStatus != "unpaid" || !saved.PaymentReviewRequired {
 		t.Fatalf("unpaid dispute state: %+v, %v", saved, e)
 	}
+	response := f.request(t, http.MethodPost, "/orders/"+o.ID+"/payment-checkout", struct{}{}, f.customer, nil)
+	wantStatus(t, response, http.StatusConflict)
+	if !strings.Contains(response.Body.String(), "payment_under_review") {
+		t.Fatal("expected a payment review error", response.Body.String())
+	}
 	p.session.PaymentStatus = "paid"
 	wantStatus(t, racketEvent(f, "evt_paid_under_review", "checkout.session.async_payment_succeeded", "acct_stringer", "cs_racket"), 200)
 	_, e = f.store.UpdateStatus(ctx, f.owner, o.ID, "accepted")

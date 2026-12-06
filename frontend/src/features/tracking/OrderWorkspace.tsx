@@ -260,7 +260,8 @@ export default function OrderWorkspace({
   const stage = stages.find((s) => s.status === order.status)
   const cancelled = order.status === 'cancelled'
   const refundFollowUp = cancelled && tracking?.is_customer && !order.payment_review_required && hasUnrefundedOnlinePayment(order)
-  const awaitingPayment = order.status === 'placed' && order.payment_method === 'online' && order.payment_status === 'unpaid'
+  const awaitingReview = order.status === 'placed' && order.payment_review_required
+  const awaitingPayment = !awaitingReview && order.status === 'placed' && order.payment_method === 'online' && order.payment_status === 'unpaid'
   const reached = cancelled
     ? Math.max(
         0,
@@ -297,12 +298,18 @@ export default function OrderWorkspace({
         <h1 id="tracking-title">
           {cancelled
             ? 'Order cancelled'
-            : awaitingPayment ? 'Awaiting online payment' : (stage?.title ?? 'Track your racket')}
+            : awaitingReview ? 'Payment under review'
+              : awaitingPayment ? 'Awaiting online payment' : (stage?.title ?? 'Track your racket')}
         </h1>
         {refundFollowUp ? (
           <p>
             <a className="tracking-support-link" href={`#conversation-${order.id}`}>Message your stringer</a>
             {' '}about any refund. Your payment status updates when Stripe confirms a refund.
+          </p>
+        ) : order.payment_review_required ? (
+          <p role="status">
+            <a className="tracking-support-link" href={`#conversation-${order.id}`}>Open the order conversation</a>
+            {' '}for help with this payment.
           </p>
         ) : <p>
           {cancelled
@@ -329,7 +336,7 @@ export default function OrderWorkspace({
                 </p>
               </div>
             )}
-            {!cancelled && !awaitingPayment && order.status !== 'completed' && (
+            {!cancelled && !awaitingPayment && !awaitingReview && order.status !== 'completed' && (
               <div className="tracking-estimate">
                 <span>
                   {order.status === 'ready'

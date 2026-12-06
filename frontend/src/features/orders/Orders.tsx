@@ -44,6 +44,7 @@ function BookingDetails({ order }: { order: Order }) {
   }
   const payment = order.payment_status === 'unpaid' && order.status === 'cancelled'
     ? 'No payment recorded'
+    : order.payment_status === 'unpaid' && order.payment_review_required ? 'Under review'
     : order.payment_status === 'paid' || order.payment_status === 'unpaid'
       ? paymentLabels[order.payment_method][order.payment_status]
       : order.payment_status === 'partially_refunded' ? 'Partially refunded' : 'Refunded'
@@ -58,7 +59,6 @@ function BookingDetails({ order }: { order: Order }) {
         <div><dt>Total</dt><dd>{euro(order.total_cents)}</dd></div>
         <div><dt>Payment</dt><dd>{payment}</dd></div>
       </dl>
-      {order.payment_review_required && <p role="status">Payment needs review. Message your stringer for help.</p>}
 
       <h3>Your setup</h3>
       <dl className="tracking-details order-setup-details">
@@ -96,7 +96,7 @@ function hasOnlinePaymentConfirmation(order: Order) {
 
 function needsOnlinePayment(order: Order) {
   return order.payment_method === 'online' && order.payment_status === 'unpaid' &&
-    order.status !== 'cancelled' && !hasOnlinePaymentConfirmation(order)
+    order.status !== 'cancelled' && !order.payment_review_required && !hasOnlinePaymentConfirmation(order)
 }
 
 function PayOnline({ order }: { order: Order }) {
@@ -212,14 +212,15 @@ function OrderList() {
             <div className="orders-list">
               {live.data.data.map((o) => {
                 const awaitingPayment = needsOnlinePayment(o)
+                const awaitingReview = o.status === 'placed' && o.payment_review_required
                 return (
                   <a href={`/orders/${o.id}`} className="orders-panel" key={o.id}>
                     <p className="marketplace-kicker">
                       ORDER {o.id.slice(0, 8).toUpperCase()}
                     </p>
                     <h2>
-                      {awaitingPayment
-                        ? 'Awaiting online payment'
+                      {awaitingReview ? 'Payment under review'
+                        : awaitingPayment ? 'Awaiting online payment'
                         : (stages.find((s) => s.status === o.status)?.title ?? 'Order cancelled')}
                     </h2>
                     <p>{o.configuration.racket_snapshot}</p>
@@ -230,7 +231,7 @@ function OrderList() {
                     </p>
                     <strong>{euro(o.total_cents)}</strong>
                     <span className="order-track-link">
-                      {awaitingPayment ? 'Continue to payment' : 'Track your racket'} →
+                      {awaitingReview ? 'View order' : awaitingPayment ? 'Continue to payment' : 'Track your racket'} →
                     </span>
                   </a>
                 )
