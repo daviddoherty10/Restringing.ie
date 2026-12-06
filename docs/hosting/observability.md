@@ -82,11 +82,13 @@ render errors using [PostHog Error Tracking](https://posthog.com/docs/error-trac
 Product autocapture, replay, pageviews, console capture, surveys, feature-flag
 fetching, persistence and user identification are disabled. Only `$exception`
 events pass the payload filter. Each page load gets a random identifier; the
-filter drops error messages and browser/user properties, retaining the release
-and same-origin `/assets/*.js` stack locations with query strings removed.
+filter drops error messages and browser/user properties, retaining the build
+commit as `app_release` and same-origin `/assets/*.js` stack locations with query strings removed.
 Location enrichment is disabled in the payload. The vendor still receives network
 requests; this is data minimization, not a claim of zero personal-data processing.
-Redacted messages/types reduce debugging detail; use stack locations and releases.
+To find events from a build, query `$exception` events in PostHog using
+`properties.app_release` and the commit shown in the served page’s release
+marker. The query also works when PostHog has no source maps for that build.
 
 The project token and host are configured in the ignored `frontend/.env.local`
 for local verification. A missing configuration is a production no-op and emits
