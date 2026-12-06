@@ -168,6 +168,38 @@ test('SMS disabled and rate-limited states are actionable', async ({ page }) => 
   await expect(page.getByRole('alert')).toContainText('Too many attempts')
   await expect(page.getByRole('button', { name: /Try again in 1[12][0-9]s/ })).toBeDisabled()
 })
+test('a verification rate limit pauses code checks until the server’s retry time', async ({ page }) => {
+  await page.clock.install()
+  await mockAPI(page)
+  let attempts = 0
+  await page.route('**/auth/phone/verify', route => {
+    attempts++
+    return attempts === 1 ? route.fulfill({
+      status: 429, headers: { 'Retry-After': '12' },
+      json: { error: { code: 'rate_limited', message: 'Too many attempts. Please wait before trying again.' } },
+    }) : route.fallback()
+  })
+  await page.goto('/signin?returnTo=%2Forders')
+  await page.getByLabel('Mobile number').fill('0871234567')
+  await page.getByRole('button', { name: 'Send sign-in code' }).click()
+  const code = page.getByLabel('One-time code')
+  await code.fill('731946')
+  const submit = page.getByRole('button', { name: 'Sign in →', exact: true })
+  await submit.click()
+  await expect(page.getByRole('alert')).toContainText('Too many attempts')
+  await expect(page.getByRole('button', { name: /Try again in 1[0-2]s/ })).toBeDisabled()
+  await code.press('Enter')
+  expect(attempts).toBe(1)
+
+  await page.clock.fastForward(12_000)
+  await expect(submit).toBeEnabled()
+  await expect(page.getByRole('button', { name: /Resend in/ })).toBeDisabled()
+  await expect(code).toHaveValue('731946')
+  await submit.click()
+  await expect(page).toHaveURL('/orders')
+  expect(attempts).toBe(2)
+})
+
 test('uncertain booking retry keeps the same quote and key after a reload', async ({ page }) => {
   await mockAPI(page)
   await page.goto('/signin?returnTo=' + encodeURIComponent(bookPath))
