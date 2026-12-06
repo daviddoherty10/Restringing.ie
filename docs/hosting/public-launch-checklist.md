@@ -37,6 +37,7 @@ Decisions confirmed by the project owner on 4 December 2026.
 - [ ] **Assign support and incident owners.** Give customers a working help route. Rehearse failed sign-in, a lost or late racket, cancellations, refunds, disputes and a privacy request. Record who responds and how they escalate to the stringer or payment provider. Review new submissions in **Admin → Complaints**, where reports awaiting review appear first.
   - [x] Add an order-specific help route. Customers can message the stringer or open a Restringing.ie support report from tracking. The report carries the order reference and shows a receipt and case updates.
   - [x] Rehearse a customer reporting a missed collection. On 5 December 2026, Codex opened the order-specific report from signed-in hosted tracking on [`197947a`](https://github.com/daviddoherty10/Restringing.ie/commit/197947ac5ce472073545b45a774dcf3a345627cc) and verified the return link. An [isolated integration test](../../backend/internal/marketplace/complaints_test.go) verified duplicate submission, order ownership checks, administrator resolution and the customer update.
+  - [x] Rehearse a privacy access request locally. Codex verified submission, admin review, private download and access controls on desktop and mobile. [Rehearsal steps and results](../engineering/compliance-implementation.md#local-privacy-request-rehearsal)
   - [ ] Assign a named responder for customer reports and confirm how new cases are noticed during the launch trial.
 
 ## 4. Rehearse production and decide whether to open
