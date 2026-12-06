@@ -30,7 +30,8 @@ Payment becomes paid only after a signed webhook and a fresh Stripe lookup verif
 the account, session, order, amount, currency and environment. The browser return
 page cannot mark it paid. Checkout retries reuse a persisted attempt and provider
 idempotency key. If Stripe confirms the active checkout expired unpaid, the app
-cancels the booking and releases any reserved strings and grips. If a retry has
+cancels the booking and releases any reserved strings and grips. The customer
+gets one in-app notification linking to the cancelled order. If a retry has
 already opened a replacement checkout, the older expiry leaves that booking and
 its stock alone. An ambiguous attempt that outlives its expiry needs support
 reconciliation before another payment is opened.
