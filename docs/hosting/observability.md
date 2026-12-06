@@ -157,8 +157,24 @@ On 5 December 2026, the public PostHog project settings were added to GitHub
 Actions and the [published AMD64 release](https://github.com/daviddoherty10/Restringing.ie/actions/runs/47520559634)
 was deployed to preview. The release checker confirmed the served commit and
 API readiness. The hosted JavaScript contains the EU ingestion endpoint and
-the error payload filter. The provider dropped the test exception from the
-headless browser, so hosted ingestion still needs confirmation.
+the error payload filter. The SDK filtered the first test exception from the
+headless browser.
+
+Codex also ran a hosted rehearsal against
+[`197947a`](https://github.com/daviddoherty10/Restringing.ie/commit/197947ac5ce472073545b45a774dcf3a345627cc).
+A signed-out Chrome tab generated one synthetic error. The SDK's
+[bot-filter override](https://posthog.com/docs/references/posthog-js/types/PostHogConfig)
+was applied only in that test tab, because automated Chrome was filtered by
+default. PostHog accepted the event and the exact event UUID matched the
+[stored synthetic issue](https://eu.posthog.com/project/353943/error-tracking/01a24b38-c0bf-79d2-ac93-b1f689028e0f).
+The stored message was redacted and the stack retained the hosted asset
+location without the synthetic query string.
+
+The outgoing event included the served commit, but PostHog's stored event had
+no release value and filtering by that commit did not find the issue. Use the
+issue link or its asset path to identify this rehearsal. The SDK's remote
+configuration request returned HTTP 401 during the test. Exception ingestion
+returned HTTP 200.
 
 For future releases, publish all four AMD64 images, set the exact commit's
 AMD64 tag in Coolify, redeploy and check the served release. External uptime
