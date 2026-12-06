@@ -421,6 +421,11 @@ func TestIntegrationExpiredCheckoutReleasesStockOnce(t *testing.T) {
 	wantStatus(t, racketEvent(f, "evt_old_expiry", "checkout.session.expired", "acct_stringer", "cs_previous"), 200)
 	assertStringLedger(t, f, f.lot.ID, 1, 1)
 	assertGripLedger(t, f, stock.InventoryID, 1, 1)
+	inbox := Filters{Page: 1, PageSize: 10}
+	beforeExpiry, err := f.store.Notifications(ctx, f.customer, inbox)
+	if err != nil || beforeExpiry.Total != 0 {
+		t.Fatalf("older expiry should not notify the customer: %+v, %v", beforeExpiry, err)
+	}
 	p.session = current
 	p.session.Status = "expired"
 	p.session.Total++
@@ -441,6 +446,19 @@ func TestIntegrationExpiredCheckoutReleasesStockOnce(t *testing.T) {
 	_, err = f.store.StartOrderPayment(ctx, f.customer, o.ID)
 	wantProblem(t, err, "checkout_not_allowed")
 	wantNewOrderNotifications(t, f, o.ID, 0)
+	customerInbox, err := f.store.Notifications(ctx, f.customer, inbox)
+	if err != nil || len(customerInbox.Data) != 1 || customerInbox.UnreadCount != 1 {
+		t.Fatalf("expected one unread expiry notice: %+v, %v", customerInbox, err)
+	}
+	notice := customerInbox.Data[0]
+	if notice.OrderID != o.ID || notice.ForStringer || notice.Kind != "status" ||
+		notice.Title != "Checkout expired and your booking was cancelled" {
+		t.Fatalf("unexpected expiry notice: %+v", notice)
+	}
+	workshopInbox, err := f.store.Notifications(ctx, f.owner, inbox)
+	if err != nil || workshopInbox.Total != 0 {
+		t.Fatalf("workshop should not be notified about an unpaid expiry: %+v, %v", workshopInbox, err)
+	}
 	booking := f.booking
 	booking.PaymentMethod = "online"
 	if _, err := f.store.CreateQuote(ctx, f.other, f.shop.ID, booking); err != nil {
