@@ -287,12 +287,33 @@ test('customers can download confirmation only after online payment is verified'
     order_id: order.id,
     recorded_at: '2026-12-03T14:59:00Z',
     online_payment_recorded_at: recordedAt,
-    snapshot: { order: { id: order.id, total_cents: order.total_cents } },
+    snapshot: {
+      order: {
+        ...order,
+        configuration: {
+          ...order.configuration, mains_tension_centi_lb: 4833, crosses_tension_centi_lb: 4700,
+        },
+      },
+      legal: {
+        enabled: true,
+        document: {
+          version: 'Test terms v1',
+          trader: { name: 'Fictional Racket Workshop', address: '1 Test Lane', email: 'bookings@example.invalid', phone: '+447700900001', trader_status: 'Trader' },
+          price_notice: 'All charges are included.',
+          turnaround: 'Ready within three days.',
+          terms: 'These are fictional saved booking terms.',
+          cancellation_notice: 'These are fictional cancellation terms.',
+        },
+      },
+    },
   }
   await page.route(`**/api/v1${path}/confirmation`, route => order.payment_status === 'unpaid'
     ? route.fulfill({ status: 409, json: { error: { code: 'payment_confirmation_pending', message: 'Your booking confirmation will be available once Stripe verifies payment.' } } })
     : route.fulfill({ json: confirmation }))
 
+  await page.addInitScript(() => {
+    window.print = () => { document.documentElement.dataset.printRequested = 'true' }
+  })
   await page.goto(`${path}/confirmation`)
   await expect(page.getByRole('alert')).toContainText('once Stripe verifies payment')
   await expect(page.getByRole('button', { name: 'Download confirmation' })).toHaveCount(0)
@@ -308,6 +329,16 @@ test('customers can download confirmation only after online payment is verified'
   await expect(page.getByRole('button', { name: 'Pay online', exact: true })).toHaveCount(0)
   await confirmationLink.click()
   await expect(page.getByText(/Stripe payment recorded on/)).toBeVisible()
+  await expect(page.getByText('Fictional Racket Workshop', { exact: true })).toBeVisible()
+  await expect(page.getByText('48.33 / 47 lb', { exact: true })).toBeVisible()
+  await expect(page.getByText('€25.99', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Print or save as PDF' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-print-requested', 'true')
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByText('These are fictional saved booking terms.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeHidden()
+  await expect(page.getByRole('link', { name: 'Skip to main content', includeHidden: true })).toBeHidden()
+  await page.emulateMedia({ media: 'screen' })
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Download confirmation' }).click(),
