@@ -21,3 +21,19 @@ func TestPreviewCLIValidatesBeforeConnecting(t *testing.T) {
 		}
 	}
 }
+
+func TestConfirmationEmailCLIRequiresAnOrderAndLocalDatabase(t *testing.T) {
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"confirmation-email"}, "-order with a booking UUID"},
+		{[]string{"confirmation-email", "-order", "not-a-uuid"}, "-order with a booking UUID"},
+		{[]string{"confirmation-email", "-order", "90000000-0000-4000-8000-000000040004", "-database-url", "postgres://remote.example/restringing_preview"}, "loopback"},
+	} {
+		var out, errOut bytes.Buffer
+		if err := run(tt.args, &out, &errOut); err == nil || !strings.Contains(err.Error(), tt.want) || out.Len() != 0 {
+			t.Fatalf("run(%v): got %v and %q, want %q and empty output", tt.args, err, out.String(), tt.want)
+		}
+	}
+}
