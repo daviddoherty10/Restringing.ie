@@ -97,6 +97,7 @@ export default function BookingPreview({id}:{id:string}){
  const centi=(s:string)=>kilogramsToCentiKg(s)??NaN
  const tensionValid=(s:string)=>!!range&&enteredTension(s,tensionUnit,range.min_tension_centi_kg,range.max_tension_centi_kg,range.step_centi_kg)!==null
  const crossesActual=split?crosses:mains
+ const onlineBookingClosed = paymentOptions?.online_required && !paymentOptions.online_available && !attempt && !orderID
  const onsiteTenders=[paymentOptions?.onsite_cash?'cash':'',paymentOptions?.onsite_card?'card':''].filter(Boolean).join(' or ')
  const paymentMethod = !attempt && (paymentOptions?.online_required ||
   !initialDraft && !onsiteTenders && paymentOptions?.online_available) ? 'online' : selectedPaymentMethod
@@ -206,7 +207,7 @@ export default function BookingPreview({id}:{id:string}){
   },300)
   return()=>{clearTimeout(timer);controller.abort()}
  },[id,racketSport,inventoryQuery,page,inventoryKey])
- useEffect(()=>{if(!draftReady||!config||orderID||attempt)return;saveBookingDraft(id,{savedAt:Date.now(),guided,tensionUnit,exactPounds:true,racketID,sport:racketSport||undefined,racketDetails,tensionPending,tensionBand,paymentMethod,variantID:variant?.id??'',variantModel:variant?.model??'',stringSource,hybrid,customerMains:ownMains,customerCrosses:ownCrosses,crossesVariantID:crossVariant?.id??'',mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,attempt})},[id,draftReady,config,guided,tensionUnit,racketID,racketSport,racketDetails,tensionPending,tensionBand,paymentMethod,variant,stringSource,hybrid,crossVariant,ownMains,ownCrosses,mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,attempt,orderID])
+ useEffect(()=>{if(!draftReady||!config||orderID||attempt||onlineBookingClosed)return;saveBookingDraft(id,{savedAt:Date.now(),guided,tensionUnit,exactPounds:true,racketID,sport:racketSport||undefined,racketDetails,tensionPending,tensionBand,paymentMethod,variantID:variant?.id??'',variantModel:variant?.model??'',stringSource,hybrid,customerMains:ownMains,customerCrosses:ownCrosses,crossesVariantID:crossVariant?.id??'',mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,attempt})},[id,draftReady,config,guided,tensionUnit,racketID,racketSport,racketDetails,tensionPending,tensionBand,paymentMethod,variant,stringSource,hybrid,crossVariant,ownMains,ownCrosses,mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,attempt,orderID,onlineBookingClosed])
  const selected=variant
  const booking:Booking={payment_method:paymentMethod,...(hybrid?{hybrid:true,crosses_variant_id:crossVariant?.id,...(stringSource==='customer'?{customer_mains_description:ownMains,customer_crosses_description:ownCrosses}:{})}:{}),...(racketID?{racket_model_id:racketID}:{}),sport:racketSport||undefined,racket_details:racketDetails,tension_pending:tensionPending,...(tensionPending?{tension_band:tensionBand??'estimate'}:{}),string_source:stringSource,mains_tension_centi_kg:tensionPending||tensionUnit==='lb'?0:centi(mains),crosses_tension_centi_kg:tensionPending||tensionUnit==='lb'?0:centi(crossesActual),...(!tensionPending&&tensionUnit==='lb'?{mains_tension_centi_lb:centi(mains),crosses_tension_centi_lb:centi(crossesActual)}:{}),knots,...(gripProductID?{grip_product_id:gripProductID}:{}),express,stencil,prestretch_percent:prestretch,instructions:notes,...((stringSource==='stock'||hybrid)&&selected?{variant_id:selected.id}:{})}
  function storeDraft(pending=attempt){if(pending&&initialDraft?.attempt)return saveBookingDraft(id,{...initialDraft,savedAt:Date.now(),attempt:pending});return saveBookingDraft(id,{savedAt:Date.now(),guided,tensionUnit,exactPounds:true,racketID,sport:racketSport||undefined,racketDetails,tensionPending,tensionBand,paymentMethod,variantID:variant?.id??'',variantModel:variant?.model??'',stringSource,hybrid,customerMains:ownMains,customerCrosses:ownCrosses,crossesVariantID:crossVariant?.id??'',mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,acceptance,attempt:pending})}
@@ -320,6 +321,11 @@ export default function BookingPreview({id}:{id:string}){
   requestAnimationFrame(()=>guidedConfirmation.current?.focus())
  }
  return <div className="booking-preview"><MarketplaceHeader backHref={`/stringers/${id}`} backLabel="Back to profile"/><main id="main-content" tabIndex={-1} className="marketplace-container booking-content">
+  {onlineBookingClosed ? <div className="booking-heading">
+   <h1>Online bookings unavailable</h1>
+   <p role="status">This stringer can’t take online bookings right now.</p>
+   <a className="text-link" href="/search">Find another stringer</a>
+  </div> : <>
   <div className="booking-heading"><h1>Choose your <em>setup.</em></h1></div>
   {setupNotice&&<p className="booking-banner" role="status">{setupNotice}</p>}
   {error&&<div className="booking-banner" role="alert">{error} <button type="button" onClick={()=>{setError('');setRefresh(n=>n+1)}}>Retry loading</button></div>}
@@ -388,12 +394,12 @@ export default function BookingPreview({id}:{id:string}){
       </span>
      </label>
     )}
-    {paymentOptions&&!paymentValid&&!attempt&&(
-     <p role="alert">{paymentOptions.online_required ? 'This stringer can’t take online bookings right now.' : onsiteTenders||paymentOptions.online_available ? 'Choose an available payment method.' : 'No payment methods are available right now.'}</p>
+    {paymentOptions&&!paymentValid&&!attempt&&!orderID&&(
+     <p role="alert">{onsiteTenders||paymentOptions.online_available ? 'Choose an available payment method.' : 'No payment methods are available right now.'}</p>
     )}
    </fieldset>
 
-   {!valid&&!quote&&!attempt&&!orderID&&!(paymentOptions?.online_required&&!paymentOptions.online_available)&&<p role="status" className="booking-price-note">{quoteHint()}</p>}
+   {!valid&&!quote&&!attempt&&!orderID&&<p role="status" className="booking-price-note">{quoteHint()}</p>}
    {canCheckPrice&&!quote&&!priceError&&<p role="status" className="booking-price-note">Checking final price…</p>}
    {priceError&&!orderID&&<div role="alert" className="booking-price-note">
     <p>{priceError}</p>
@@ -430,5 +436,7 @@ export default function BookingPreview({id}:{id:string}){
     <a href={`/orders/${orderID}`}>View order</a>
     <p><a href={`/orders/${orderID}/confirmation`}>View and download booking confirmation</a></p>
    </div>}
-  </aside></div></main><MarketplaceFooter/></div>
+  </aside></div>
+  </>}
+ </main><MarketplaceFooter/></div>
 }

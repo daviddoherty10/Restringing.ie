@@ -108,6 +108,36 @@ test('online-only checkout moves an editable onsite draft to Stripe', async ({ p
   expect(f.quotes.at(-1)?.configuration.payment_method).toBe('online')
 })
 
+test('a saved booking link explains when a stringer cannot take required online payments', async ({ page }) => {
+  const f = await hybridsAPI(page)
+  let onlineAvailable = true
+  await page.route('**/payment-options', route => route.fulfill({ json: {
+    onsite_cash: false, onsite_card: false, online_enabled: true,
+    online_available: onlineAvailable, online_ready: onlineAvailable,
+    online_configured: true, online_required: true,
+  } }))
+  await page.goto(`/stringers/${shopID}/book`)
+  await openManualStrings(page)
+  await page.getByRole('button', { name: /Preview String 01/ }).click()
+  const price = page.getByRole('heading', { name: 'Price breakdown', exact: true })
+  await expect(price).toBeVisible()
+  const quoteCount = f.quotes.length
+
+  onlineAvailable = false
+  await page.reload()
+  const notice = page.getByRole('heading', { name: 'Online bookings unavailable' })
+  await expect(notice).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Find another stringer' })).toHaveAttribute('href', '/search')
+  await expect(page.getByRole('group', { name: 'Racket configuration' })).toHaveCount(0)
+  expect(f.quotes).toHaveLength(quoteCount)
+
+  onlineAvailable = true
+  await page.reload()
+  await expect(price).toBeVisible()
+  await expect(notice).toHaveCount(0)
+  expect(f.quotes.at(-1)?.configuration.payment_method).toBe('online')
+})
+
 test('online booking opens Stripe and retries checkout without creating a second order', async ({ page }) => {
   const f = await hybridsAPI(page)
   await page.route('**/payment-options', route => route.fulfill({ json: { onsite_cash: false, onsite_card: false, online_enabled: true, online_available: true, online_ready: true, online_configured: true } }))
