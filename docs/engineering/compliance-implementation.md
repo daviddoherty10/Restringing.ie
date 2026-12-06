@@ -42,8 +42,9 @@ later terms changes; changed acknowledgements conflict. A failure rolls back the
 order, confirmation, stock allocations, usage effects and notifications together.
 
 `GET /orders/{id}/confirmation` is access-controlled by the existing order
-boundary; `/orders/{id}/confirmation` in React supports a downloadable JSON copy.
-It includes the immutable final order, price breakdown, cash payment method,
+boundary. The confirmation page presents the saved setup, price and booking
+terms, with **Print or save as PDF** and a downloadable JSON copy.
+The JSON includes the immutable final order, price breakdown, payment method,
 disclosures, server acknowledgement timestamp and earliest work date. This is
 not a receipt that cash was received. A download facility is not a claim that a
 legally sufficient durable-medium delivery process has been completed: approve
