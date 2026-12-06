@@ -36,6 +36,22 @@ creates payments or exposes database errors. Keep liveness separate from
 readiness: restarting the API repeatedly will not fix a database outage.
 Readiness checks connectivity, not migration completeness or the booking flow.
 
+### Rehearse availability check failure and recovery
+
+Run the same CLI used by the scheduled workflow against a local test server:
+
+```sh
+python3 -B -m unittest discover -s scripts -p test_check_hosted_release.py
+```
+
+With both web pages healthy, the test returns HTTP 503 from the readiness route
+and verifies the check exits with status 1. When readiness returns HTTP 200
+and `{"status":"ok"}`, the check exits with status 0. Deployment CI also runs
+this rehearsal. No hosted endpoints or alert recipients are involved.
+
+If an HTTP error includes a valid `X-Request-ID`, the check prints it alongside
+the failing route. Search for that ID in the API logs to find the request.
+
 ## Coolify metrics and notifications
 
 Enable [Sentinel metrics](https://coolify.io/docs/core/observability/monitoring/sentinel)

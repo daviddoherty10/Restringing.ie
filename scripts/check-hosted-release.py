@@ -4,15 +4,24 @@
 import argparse
 import json
 import re
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
 def get(url):
     request = Request(url, headers={"Cache-Control": "no-cache"})
-    with urlopen(request, timeout=10) as response:
-        if response.status != 200 or response.url != url:
-            raise ValueError(f"Expected HTTP 200 without a redirect from {url}")
-        return response.read().decode("utf-8")
+    try:
+        with urlopen(request, timeout=10) as response:
+            if response.status != 200 or response.url != url:
+                raise ValueError(f"Expected HTTP 200 without a redirect from {url}")
+            return response.read().decode("utf-8")
+    except HTTPError as error:
+        with error:
+            request_id = error.headers.get("X-Request-ID", "")
+            detail = f"HTTP {error.code}"
+            if re.fullmatch(r"[a-zA-Z0-9._/-]{1,128}", request_id):
+                detail += f" (request ID {request_id})"
+        raise ValueError(detail) from error
 
 
 def check_landing(body):
