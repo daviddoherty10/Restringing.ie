@@ -7,6 +7,36 @@ import (
 	"testing"
 )
 
+func TestIntegrationAdminCaseQueuePrioritizesOpenReports(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	report := CaseInput{
+		Kind: "listing", StringerID: f.shop.ID, Location: "Test listing",
+		Details: "Test report for queue ordering.", GoodFaith: true,
+	}
+	open, err := f.store.SubmitCase(ctx, f.customer, report, "open-report-test-key", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed, err := f.store.SubmitCase(ctx, f.customer, report, "closed-report-test-key", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.store.ActCase(ctx, f.admin, closed.ID, CaseAction{
+		Version: 1, Status: "resolved", Reason: "Test report resolved.",
+	}, false); err != nil {
+		t.Fatal(err)
+	}
+	adminQueue, err := f.store.CaseList(ctx, f.admin, true, 1)
+	if err != nil || len(adminQueue) != 2 || adminQueue[0].ID != open.ID {
+		t.Fatalf("admin queue did not put the open report first: %v", err)
+	}
+	customerHistory, err := f.store.CaseList(ctx, f.customer, false, 1)
+	if err != nil || len(customerHistory) != 2 || customerHistory[0].ID != closed.ID {
+		t.Fatalf("customer history did not keep newest reports first: %v", err)
+	}
+}
+
 func TestIntegrationCasePrivacyAppealAndPublicNotice(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()

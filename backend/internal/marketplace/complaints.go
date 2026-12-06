@@ -162,7 +162,8 @@ func (s *Store) CaseList(ctx context.Context, a Actor, admin bool, page int) ([]
 			return nil, e
 		}
 	}
-	rows, e := s.Pool.Query(ctx, `SELECT `+caseColumns+` FROM compliance_cases WHERE $1 OR reporter_id=$2 ORDER BY created_at DESC,id LIMIT 50 OFFSET $3`, admin, a.ID, (page-1)*50)
+	rows, e := s.Pool.Query(ctx, `SELECT `+caseColumns+` FROM compliance_cases WHERE $1 OR reporter_id=$2
+		ORDER BY ($1 AND status IN ('submitted','in_review','appealed')) DESC,created_at DESC,id LIMIT 50 OFFSET $3`, admin, a.ID, (page-1)*50)
 	if e != nil {
 		return nil, e
 	}
