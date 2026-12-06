@@ -494,10 +494,7 @@ func (s *Store) reconcileRacketEvent(ctx context.Context, eventID, kind, account
 			if _, err = tx.Exec(ctx, `INSERT INTO order_payment_events(order_id,from_status,to_status,reason) VALUES($1,'unpaid','unpaid','Stripe checkout expired. The booking was cancelled.')`, id); err != nil {
 				return err
 			}
-			if _, err = tx.Exec(ctx, `INSERT INTO notifications(user_id,order_id,event_key,kind,title)
-				SELECT id,$1,$2,'status','Checkout expired and your booking was cancelled'
-				FROM users WHERE id=$3 AND status='active' AND phone_verified_at IS NOT NULL
-				ON CONFLICT(user_id,event_key) DO NOTHING`, id, "checkout-expired:"+id, o.CustomerID); err != nil {
+			if err = notifyCustomerInApp(ctx, tx, o, "checkout-expired:"+id, "Checkout expired and your booking was cancelled"); err != nil {
 				return err
 			}
 		}
