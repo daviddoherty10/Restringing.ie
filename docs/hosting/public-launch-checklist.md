@@ -12,6 +12,7 @@ Decisions confirmed by the project owner on 4 December 2026.
 - [ ] Agree the online-only cutover for existing orders and stringers who have yet to connect Stripe.
 - [ ] Confirm how Plus bookings count toward the lifetime allowance, when fees are billed, and how refunds and disputes affect the allowance and charges.
 - [ ] Confirm the locker venue and insurance. Rehearse lost access, failed handovers and staffed recovery, and record the trial results.
+  - [x] Prepare the [locker pilot runbook](../../business/locker-pilot-runbook.md) and walk through fictional handover and recovery cases. Codex completed the tabletop rehearsal. Physical and venue checks remain open.
 
 ## 2. Finish the booking and payment flow
 
