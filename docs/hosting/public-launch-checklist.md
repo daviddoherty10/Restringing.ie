@@ -32,6 +32,8 @@ Decisions confirmed by the project owner on 4 December 2026.
   - [x] Rehearse a stringer cancelling a paid booking locally. Cancellation releases reserved stock and preserves the payment record. The app directs both parties to the refund follow-up and clears that guidance after a full refund. [Payment tests](../../backend/internal/marketplace/racket_payments_test.go) use simulated Stripe events.
   - [x] Rehearse a payment review arriving before confirmation. The order shows the review state and blocks another checkout. [Local payment tests](../../backend/internal/marketplace/racket_payments_test.go) cover review and its resolution using simulated Stripe events.
 - [ ] **Deliver order confirmation by email.** Configure the sender and delivery service, verify the sending domain and test a durable confirmation with the trader details, booking, price and applicable terms. Exercise retries and failed delivery. Confirm what happens when the customer has no email address on file.
+  - [x] [Rehearse the saved confirmation as a local email draft](../demo/preview-data.md#preview-a-booking-confirmation-email). The test covers simulated paid checkout and retains the original booking terms.
+  - [ ] Verify the customer's email address before sending private booking details. Keep the signed-in confirmation and its printable copy available when the address is missing or unverified. Confirm delivery and retry behavior on the hosted preview.
 
 ## 3. Prepare the launch businesses and support
 

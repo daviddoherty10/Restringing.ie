@@ -100,6 +100,21 @@ go -C backend run ./cmd/preview session -role customer
 
 Use its token as `Authorization: Bearer …`. Treat it as a credential even though it belongs only to fictional local accounts; do not commit it.
 
+## Preview a booking confirmation email
+
+Create a booking in the local preview as the fictional customer. Open **Your orders** and copy the UUID from the new order's address. The seeded order history predates saved confirmations. Run the local API with `BOOKING_REQUIRE_ONLINE_PAYMENT=false` for this walkthrough and choose on-site payment. The integration test also rehearses an online booking with simulated payment evidence.
+
+From the repo root, replace the example UUID with your new booking's UUID and save the draft outside the repo:
+
+```bash
+order_id=00000000-0000-0000-0000-000000000000
+draft_dir=$(mktemp -d /tmp/restringing-email.XXXXXXXX)
+go -C backend run ./cmd/preview confirmation-email -order "$order_id" > "$draft_dir/confirmation.eml"
+printf '%s\n' "$draft_dir/confirmation.eml"
+```
+
+Open the file in a mail client or text editor to review the saved setup, price and any terms captured at booking. The sender and recipient addresses end in `.invalid`. The command only reads saved confirmations for the fictional customer in the isolated local database and writes the draft to standard output. It does not connect to a mail provider. Remove the local file when you finish reviewing it.
+
 ## Isolation and repeatability
 
 | Component | Default |
