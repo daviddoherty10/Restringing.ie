@@ -91,6 +91,29 @@ backend approval gate blocks public listing/new bookings as applicable. Pausing
 new bookings does not cancel existing orders. Application reasons are recorded in
 the existing approval audit table; stock changes use the existing stock ledger.
 
+## Onboard a launch stringer
+
+1. Ask the owner to register through **For stringers → Register your business**.
+   In **Stringer dashboard → Settings → Profile**, submit **Business verification**
+   with the contact details customers should see.
+2. In **Admin → Verification**, review the identity and contact details. When
+   they are verified, record the application decision in **Admin → Overview**.
+   Open the public profile and check that it shows the intended contact details.
+3. In **Services** and **Inventory**, set up the offered sports, labour, strings,
+   prices and tracked stock. Confirm the turnaround and the actual drop-off
+   and collection instructions with the owner.
+4. In **Settings → Payments**, complete Stripe setup, refresh its status and
+   enable online payments. In **Settings → Profile**, enable new bookings.
+   Confirm that the public profile now shows **Book a restring**.
+5. Place and pay for a sandbox test booking, then work it through collection.
+   Check the price, saved confirmation and stock movement. Record the business
+   and test order references for the launch review.
+
+The [local onboarding rehearsal](../../backend/internal/marketplace/stringer_onboarding_test.go)
+covers verification, approval, a listing that stays closed until bookings and
+payments are enabled, and a completed booking with tracked stock. It uses
+fictional businesses and simulated Stripe events.
+
 ## Pause new bookings
 
 Use **Stringer dashboard → Settings → Profile**. Clear **Accept new bookings

@@ -43,8 +43,9 @@ available after a refund. The order page shows the current payment status.
 
 The workshop can accept an online booking or start stringing only when Stripe
 has verified payment and there is no payment review outstanding. The new-booking
-notification is sent when the order first becomes eligible for acceptance. A
-delayed or repeated webhook does not send the same notification again. Onsite
+notification is sent to the workshop when the order first becomes eligible for
+acceptance. The customer also gets an in-app notice that their confirmation is
+ready. Both notices are sent once, even when webhooks are repeated. Onsite
 bookings still notify the stringer when the order is placed.
 
 Cancellation expires an open checkout before releasing stock. A completed

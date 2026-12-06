@@ -7,6 +7,7 @@ on:
       - 'frontend/**'
       - 'deploy/**'
       - 'scripts/check-hosted-release.py'
+      - 'scripts/test_check_hosted_release.py'
       - '.github/workflows/deployment.yml'
   push:
     branches: [main]
@@ -15,6 +16,7 @@ on:
       - 'frontend/**'
       - 'deploy/**'
       - 'scripts/check-hosted-release.py'
+      - 'scripts/test_check_hosted_release.py'
       - '.github/workflows/deployment.yml'
 
 permissions:
@@ -30,6 +32,9 @@ jobs:
       VITE_RELEASE: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Test availability failure and recovery
+        run: python3 -B -m unittest discover -s scripts -p test_check_hosted_release.py
 
       - name: Configure isolated test environment
         shell: bash

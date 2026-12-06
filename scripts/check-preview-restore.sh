@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-for command in docker go goose; do
+for command in docker go goose python3; do
   command -v "$command" >/dev/null
 done
 
@@ -12,7 +12,8 @@ restored_db=
 cleanup() {
   if [ -n "$restored_db" ]; then docker rm -fv "$restored_db" >/dev/null; fi
   if [ -n "$source_db" ]; then docker rm -fv "$source_db" >/dev/null; fi
-  rm -f "$scratch/preview.dump" "$scratch/source.txt" "$scratch/restored.txt"
+  rm -f "$scratch/preview.dump" "$scratch/source.txt" "$scratch/restored.txt" \
+    "$scratch/api" "$scratch/preview" "$scratch/api.log"
   rmdir "$scratch"
 }
 trap cleanup EXIT
@@ -65,15 +66,25 @@ source_db=$(start_database)
 wait_for_database "$source_db"
 source_url=$(database_url "$source_db")
 goose -dir backend/migrations postgres "$source_url" up
-go -C backend run ./cmd/preview seed -database-url "$source_url"
+go -C backend build -o "$scratch/api" ./cmd/api
+go -C backend build -o "$scratch/preview" ./cmd/preview
+"$scratch/preview" seed -database-url "$source_url"
 
 # The preview seed has no images. Add a one-pixel PNG to both supported image types.
 pixel='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aAZkAAAAASUVORK5CYII='
+variant_id=$(sql "$source_db" <<'SQL'
+SELECT v.id FROM string_variants v JOIN string_products p ON p.id=v.product_id
+WHERE v.active AND p.active ORDER BY v.id LIMIT 1;
+SQL
+)
+business_id=$(sql "$source_db" <<'SQL'
+SELECT id FROM stringers WHERE approval_status='approved' ORDER BY id LIMIT 1;
+SQL
+)
 sql "$source_db" <<SQL
-UPDATE string_variants SET photo = decode('$pixel', 'base64')
-WHERE id = (SELECT id FROM string_variants ORDER BY id LIMIT 1);
+UPDATE string_variants SET photo = decode('$pixel', 'base64') WHERE id = '$variant_id';
 INSERT INTO business_images (stringer_id, slot, data)
-SELECT id, 'profile', decode('$pixel', 'base64') FROM stringers ORDER BY id LIMIT 1;
+VALUES ('$business_id', 'profile', decode('$pixel', 'base64'));
 SQL
 snapshot "$source_db" > "$scratch/source.txt"
 awk -F '|' '
@@ -95,9 +106,10 @@ docker exec -i "$restored_db" pg_restore --exit-on-error --single-transaction \
   --no-owner --no-privileges -U "$user" -d "$database" < "$scratch/preview.dump"
 snapshot "$restored_db" > "$scratch/restored.txt"
 cmp "$scratch/source.txt" "$scratch/restored.txt"
-go -C backend run ./cmd/preview status -database-url "$(database_url "$restored_db")" >/dev/null
+python3 scripts/check-restored-preview-api.py "$scratch" "$(database_url "$restored_db")" \
+  "$business_id" "$variant_id" "$pixel"
 recovery_seconds=$(( $(date +%s) - recovery_start ))
 
 cut -d '|' -f 1,2 "$scratch/restored.txt"
-printf 'Preview backup: %s bytes in %s seconds. Restore and checks: %s seconds.\n' \
+printf 'Preview backup: %s bytes in %s seconds. Restore through API verification: %s seconds.\n' \
   "$(wc -c < "$scratch/preview.dump" | tr -d ' ')" "$backup_seconds" "$recovery_seconds"
