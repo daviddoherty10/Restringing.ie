@@ -419,7 +419,10 @@ export default function BookingPreview({id}:{id:string}){
    {!quote&&attempt&&<button type="button" className="booking-review-button" disabled={orderBusy} onClick={submit}>{orderBusy?'Checking…':'Retry pending booking'}</button>}
    {orderID&&onlineOrder&&<div className="booking-reviewed">
     <p role="status">{orderBusy?'Opening secure checkout…':'Payment is still needed for this booking.'}</p>
-    {!orderBusy&&<button type="button" className="booking-review-button" onClick={()=>void openCheckout(orderID)}>Continue to payment</button>}
+    {!orderBusy&&<>
+     <button type="button" className="booking-review-button" onClick={()=>void openCheckout(orderID)}>Continue to payment</button>
+     <p><a href={`/orders/${orderID}`}>View order</a></p>
+    </>}
    </div>}
    {orderID&&!onlineOrder&&<div role="status" className="booking-reviewed">
     <strong>Booking created — pay onsite to your stringer.</strong>
