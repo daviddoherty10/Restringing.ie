@@ -88,6 +88,17 @@ function BookingDetails({ order }: { order: Order }) {
     </section>
   )
 }
+function hasOnlinePaymentConfirmation(order: Order) {
+  return order.payment_method === 'online' && order.payment_events?.some(event =>
+    event.to_status === 'paid' || order.total_cents > 0 && ['partially_refunded', 'refunded'].includes(event.to_status),
+  )
+}
+
+function needsOnlinePayment(order: Order) {
+  return order.payment_method === 'online' && order.payment_status === 'unpaid' &&
+    order.status !== 'cancelled' && !hasOnlinePaymentConfirmation(order)
+}
+
 function PayOnline({ order }: { order: Order }) {
  const [busy,setBusy]=useState(false),[error,setError]=useState('')
  async function pay(){if(busy)return;setBusy(true);setError('');try{const link=await marketplaceAPI.orderPaymentCheckout(order.id);window.location.assign(link.url)}catch(e){setError(e instanceof Error?e.message:'Payment is unavailable. Please retry.');setBusy(false)}}
@@ -124,9 +135,7 @@ function OrderDetail({ id }: { id: string }) {
     }
   }
   const order = live.data?.order
-  const onlineConfirmationAvailable = order?.payment_method === 'online' && order.payment_events?.some(event =>
-    event.to_status === 'paid' || order.total_cents > 0 && ['partially_refunded', 'refunded'].includes(event.to_status),
-  )
+  const onlineConfirmationAvailable = order && hasOnlinePaymentConfirmation(order)
   return (
     <>
       {live.error && (
@@ -147,7 +156,7 @@ function OrderDetail({ id }: { id: string }) {
           {live.error && (
             <p role="status">The order below may be out of date.</p>
           )}
-          {live.data?.me.id === order.customer_id && order.payment_method === 'online' && order.payment_status === 'unpaid' && order.status !== 'cancelled' && !onlineConfirmationAvailable && <PayOnline order={order} />}
+          {live.data?.me.id === order.customer_id && needsOnlinePayment(order) && <PayOnline order={order} />}
           <OrderWorkspace order={order} refreshOrder={live.refresh} />
           <BookingDetails order={order} />
           {live.data?.me.id === order.customer_id &&
@@ -200,25 +209,31 @@ function OrderList() {
         <>
           {live.data.data.length ? (
             <div className="orders-list">
-              {live.data.data.map((o) => (
-                <a href={`/orders/${o.id}`} className="orders-panel" key={o.id}>
-                  <p className="marketplace-kicker">
-                    ORDER {o.id.slice(0, 8).toUpperCase()}
-                  </p>
-                  <h2>
-                    {stages.find((s) => s.status === o.status)?.title ??
-                      'Order cancelled'}
-                  </h2>
-                  <p>{o.configuration.racket_snapshot}</p>
-                  <p>
-                    {o.configuration.string_source === 'customer'
-                      ? 'Your own strings'
-                      : o.configuration.string_snapshot}
-                  </p>
-                  <strong>{euro(o.total_cents)}</strong>
-                  <span className="order-track-link">Track your racket →</span>
-                </a>
-              ))}
+              {live.data.data.map((o) => {
+                const awaitingPayment = needsOnlinePayment(o)
+                return (
+                  <a href={`/orders/${o.id}`} className="orders-panel" key={o.id}>
+                    <p className="marketplace-kicker">
+                      ORDER {o.id.slice(0, 8).toUpperCase()}
+                    </p>
+                    <h2>
+                      {awaitingPayment
+                        ? 'Awaiting online payment'
+                        : (stages.find((s) => s.status === o.status)?.title ?? 'Order cancelled')}
+                    </h2>
+                    <p>{o.configuration.racket_snapshot}</p>
+                    <p>
+                      {o.configuration.string_source === 'customer'
+                        ? 'Your own strings'
+                        : o.configuration.string_snapshot}
+                    </p>
+                    <strong>{euro(o.total_cents)}</strong>
+                    <span className="order-track-link">
+                      {awaitingPayment ? 'Continue to payment' : 'Track your racket'} →
+                    </span>
+                  </a>
+                )
+              })}
             </div>
           ) : (
             <div className="marketplace-empty">

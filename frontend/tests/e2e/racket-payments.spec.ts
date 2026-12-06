@@ -129,6 +129,9 @@ test('online booking opens Stripe and retries checkout without creating a second
   const resume = page.getByRole('button', { name: 'Continue to payment', exact: true })
   await expect(resume).toBeVisible()
   expect(checkouts).toHaveLength(1)
+  await expect(page.getByRole('link', { name: 'View order', exact: true })).toHaveAttribute(
+    'href', checkouts[0].replace('/api/v1', '').replace('/payment-checkout', ''),
+  )
   await expect(page.getByText('Booking created — pay onsite to your stringer.')).toHaveCount(0)
   await resume.click()
   await expect(page.getByRole('heading', { name: 'Hosted payment preview' })).toBeVisible()
@@ -162,6 +165,40 @@ test('only an online order offers checkout and a browser return never marks it p
   await expect(page.getByRole('heading', { name: 'Hosted payment preview', exact: true })).toBeVisible()
   f.order.payment_method = 'onsite'; await page.goto(`/orders/${f.order.id}`)
   await expect(page.getByRole('button', { name: 'Pay online', exact: true })).toHaveCount(0)
+})
+
+test('customers can resume an unpaid booking from their orders', async ({ page }) => {
+  const { order } = await trackingAPI(page)
+  Object.assign(order, { status: 'placed', payment_method: 'online', payment_status: 'unpaid' })
+  const orderPath = `/orders/${order.id}`
+  await page.route(`**/api/v1${orderPath}/payment-checkout`, route =>
+    route.fulfill({ json: { url: 'https://checkout.stripe.com/c/pay/test' } }),
+  )
+  await page.route('https://checkout.stripe.com/**', route =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>Hosted payment preview</h1>' }),
+  )
+
+  await page.goto('/orders')
+  const resume = page.getByRole('link', { name: /Continue to payment/ })
+  await expect(resume.getByRole('heading', { name: 'Awaiting online payment' })).toBeVisible()
+  await resume.click()
+  await expect(page).toHaveURL(new RegExp(`${orderPath}$`))
+  const [checkout] = await Promise.all([
+    page.waitForRequest(`**/api/v1${orderPath}/payment-checkout`),
+    page.getByRole('button', { name: 'Pay online', exact: true }).click(),
+  ])
+  expect(checkout.method()).toBe('POST')
+  await expect(page.getByRole('heading', { name: 'Hosted payment preview' })).toBeVisible()
+
+  order.payment_status = 'paid'
+  await page.goto('/orders')
+  await expect(page.getByRole('link', { name: /Track your racket/ })).toBeVisible()
+  await expect(resume).toHaveCount(0)
+
+  Object.assign(order, { status: 'cancelled', payment_status: 'unpaid' })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Order cancelled' })).toBeVisible()
+  await expect(resume).toHaveCount(0)
 })
 
 test('customers can download confirmation only after online payment is verified', async ({ page }) => {
