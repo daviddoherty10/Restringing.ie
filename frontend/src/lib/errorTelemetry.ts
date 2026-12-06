@@ -15,7 +15,7 @@ export function sanitizeException(event: CaptureResult | null, origin: string, r
       distinct_id: anonymousID,
       $process_person_profile: false,
       $geoip_disable: true,
-      $exception_release: release,
+      app_release: release,
       $exception_list: exceptions.map(exception => ({
         type: 'Error',
         value: 'Application error (message redacted)',
