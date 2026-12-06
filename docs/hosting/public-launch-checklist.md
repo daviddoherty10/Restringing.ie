@@ -36,6 +36,7 @@ Decisions confirmed by the project owner on 4 December 2026.
 ## 3. Prepare the launch businesses and support
 
 - [ ] **Onboard the first stringers.** Check public identity and contact details, service prices, stock, turnaround and handover instructions. Verify the review workflow and have each business accept and complete a test booking. Confirm Stripe account readiness for each stringer taking online payments.
+  - [x] Rehearse onboarding a fictional stringer through verification, approval, Stripe readiness and the first completed booking. [Onboarding steps and test](../engineering/stringer-dashboard.md#onboard-a-launch-stringer)
 - [ ] **Publish reviewed terms and policies.** Confirm the operator, contracting trader and support contacts. Have the appropriate advisers review the actual booking and payment arrangements, then publish the final notices and activate the reviewed disclosures. Use the [compliance checklist](compliance-launch-checklist.md) for the detailed sign-offs.
 - [ ] **Assign support and incident owners.** Give customers a working help route. Rehearse failed sign-in, a lost or late racket, cancellations, refunds, disputes and a privacy request. Record who responds and how they escalate to the stringer or payment provider. Review new submissions in **Admin → Complaints**, where reports awaiting review appear first.
   - [x] Rehearse failed sign-in locally. [Desktop and mobile tests](../../frontend/tests/e2e/auth.spec.ts) cover SMS unavailable, invalid codes and recovery after the server’s code-check rate limit.
