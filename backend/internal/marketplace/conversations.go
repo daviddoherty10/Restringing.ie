@@ -45,7 +45,20 @@ type NotificationPage struct {
 	UnreadCount int `json:"unread_count"`
 }
 
+func notifyCustomerInApp(ctx context.Context, db DB, o Order, key, title string) error {
+	_, err := db.Exec(ctx, `INSERT INTO notifications(user_id,order_id,event_key,kind,title)
+		SELECT id,$1,$2,'status',$3 FROM users
+		WHERE id=$4 AND status='active' AND phone_verified_at IS NOT NULL
+		ON CONFLICT(user_id,event_key) DO NOTHING`, o.ID, key, title, o.CustomerID)
+	return err
+}
+
 func notifyNewOrder(ctx context.Context, db DB, o Order) error {
+	if o.PaymentMethod == "online" {
+		if err := notifyCustomerInApp(ctx, db, o, "confirmation:"+o.ID, "Your booking confirmation is ready"); err != nil {
+			return err
+		}
+	}
 	return notifyOrder(ctx, db, o, o.CustomerID, "order:"+o.ID, "new_order", "New restringing booking")
 }
 

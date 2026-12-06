@@ -97,12 +97,15 @@ func onlineOrder(t *testing.T, f *fixture) Order {
 	}
 	return o
 }
-func wantNewOrderNotifications(t *testing.T, f *fixture, orderID string, want int) {
+func wantOnlineBookingNotifications(t *testing.T, f *fixture, orderID string, want int) {
 	t.Helper()
-	var count int
-	err := f.store.Pool.QueryRow(context.Background(), `SELECT count(*) FROM notifications WHERE order_id=$1 AND kind='new_order'`, orderID).Scan(&count)
-	if err != nil || count != want {
-		t.Fatalf("new-order notifications = %d, want %d (error %v)", count, want, err)
+	var workshop, customer int
+	err := f.store.Pool.QueryRow(context.Background(), `SELECT
+		count(*) FILTER (WHERE kind='new_order'),
+		count(*) FILTER (WHERE user_id=$2 AND kind='status' AND title='Your booking confirmation is ready')
+	FROM notifications WHERE order_id=$1`, orderID, f.customer.ID).Scan(&workshop, &customer)
+	if err != nil || workshop != want || customer != want {
+		t.Fatalf("booking confirmations: workshop %d, customer %d, want %d each (error %v)", workshop, customer, want, err)
 	}
 }
 func racketEvent(f *fixture, eventID, kind, account, object string) *httptest.ResponseRecorder {
@@ -302,7 +305,7 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 	f, p := paymentFixture(t)
 	ctx := context.Background()
 	o := onlineOrder(t, f)
-	wantNewOrderNotifications(t, f, o.ID, 0)
+	wantOnlineBookingNotifications(t, f, o.ID, 0)
 	confirmationPath := "/orders/" + o.ID + "/confirmation"
 	wantStatus(t, f.request(t, http.MethodGet, confirmationPath, nil, f.customer, nil), http.StatusConflict)
 	wantStatus(t, f.request(t, http.MethodGet, confirmationPath, nil, f.other, nil), http.StatusNotFound)
@@ -339,7 +342,7 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 	if saved.PaymentStatus != "unpaid" {
 		t.Fatal("async unpaid session marked paid")
 	}
-	wantNewOrderNotifications(t, f, o.ID, 0)
+	wantOnlineBookingNotifications(t, f, o.ID, 0)
 	_, e = f.store.Confirmation(ctx, f.customer, o.ID)
 	wantProblem(t, e, "payment_confirmation_pending")
 	p.session.PaymentStatus = "paid"
@@ -371,7 +374,7 @@ func TestIntegrationOnlineCheckoutRetryWebhooksRefundsAndDisputes(t *testing.T) 
 	}
 	wantStatus(t, f.request(t, http.MethodGet, confirmationPath, nil, f.customer, nil), http.StatusOK)
 	wantStatus(t, f.request(t, http.MethodGet, confirmationPath, nil, f.other, nil), http.StatusNotFound)
-	wantNewOrderNotifications(t, f, o.ID, 1)
+	wantOnlineBookingNotifications(t, f, o.ID, 1)
 	for _, status := range []string{"accepted", "received", "in_progress"} {
 		if _, e = f.store.UpdateStatus(ctx, f.owner, o.ID, status); e != nil {
 			t.Fatal(e)
@@ -445,7 +448,7 @@ func TestIntegrationExpiredCheckoutReleasesStockOnce(t *testing.T) {
 	}
 	_, err = f.store.StartOrderPayment(ctx, f.customer, o.ID)
 	wantProblem(t, err, "checkout_not_allowed")
-	wantNewOrderNotifications(t, f, o.ID, 0)
+	wantOnlineBookingNotifications(t, f, o.ID, 0)
 	customerInbox, err := f.store.Notifications(ctx, f.customer, inbox)
 	if err != nil || len(customerInbox.Data) != 1 || customerInbox.UnreadCount != 1 {
 		t.Fatalf("expected one unread expiry notice: %+v, %v", customerInbox, err)
@@ -666,7 +669,7 @@ func TestIntegrationRefundBeforeCheckoutEventDoesNotRegress(t *testing.T) {
 	if e != nil || confirmation.OnlinePaymentRecordedAt == nil || !confirmation.OnlinePaymentRecordedAt.Equal(saved.PaymentEvents[0].CreatedAt) {
 		t.Fatalf("refund-first booking lost its historical payment record: %+v, %v", confirmation, e)
 	}
-	wantNewOrderNotifications(t, f, o.ID, 0)
+	wantOnlineBookingNotifications(t, f, o.ID, 0)
 }
 
 func TestIntegrationOnlineBookingNotificationWaitsForPaymentReview(t *testing.T) {
@@ -693,10 +696,11 @@ func TestIntegrationOnlineBookingNotificationWaitsForPaymentReview(t *testing.T)
 	wantStatus(t, racketEvent(f, "evt_paid_under_review", "checkout.session.async_payment_succeeded", "acct_stringer", "cs_racket"), 200)
 	_, e = f.store.UpdateStatus(ctx, f.owner, o.ID, "accepted")
 	wantProblem(t, e, "online_payment_required")
-	wantNewOrderNotifications(t, f, o.ID, 0)
+	wantOnlineBookingNotifications(t, f, o.ID, 0)
 	p.disputeStatus = "won"
 	wantStatus(t, racketEvent(f, "evt_dispute_won", "charge.dispute.closed", "acct_stringer", "dp_racket"), 200)
-	wantNewOrderNotifications(t, f, o.ID, 1)
+	wantStatus(t, racketEvent(f, "evt_dispute_won_repeated", "charge.dispute.closed", "acct_stringer", "dp_racket"), 200)
+	wantOnlineBookingNotifications(t, f, o.ID, 1)
 	if _, e = f.store.UpdateStatus(ctx, f.owner, o.ID, "accepted"); e != nil {
 		t.Fatal(e)
 	}
