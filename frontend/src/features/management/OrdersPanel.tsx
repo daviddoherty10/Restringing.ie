@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { marketplaceAPI, type ManagementProfile, type Order, type OrderStatus } from '../../lib/marketplace-api'
 import { Feedback, LoadMessage, Pagination } from './dashboard-shared'
 import { errorMessage, useRemote } from './use-remote'
-import { dateTime } from '../tracking/tracking-utils'
+import { dateTime, hasUnrefundedOnlinePayment } from '../tracking/tracking-utils'
 import { cancellable, euro, nextOrderStatus, orderStatuses, statusLabel } from './dashboard-utils'
 function OrderDetails({ order }: { order: Order }) {
   const b = order.configuration
@@ -68,6 +68,7 @@ export default function OrdersPanel({ business, changed, canAccept }: { business
           const paid = order.payment_status === 'paid'
           const unpaid = order.payment_status === 'unpaid'
           const cancelled = order.status === 'cancelled'
+          const refundFollowUp = hasUnrefundedOnlinePayment(order) && !order.payment_review_required
           const paymentBlocksNext = (next === 'accepted' || next === 'in_progress') && online && (!paid || order.payment_review_required)
           const payment = order.payment_review_required ? 'Payment needs Stripe review'
             : unpaid && cancelled ? 'Unpaid'
@@ -106,6 +107,7 @@ export default function OrdersPanel({ business, changed, canAccept }: { business
                   {business.permissions.manage_orders && cancellable(order.status) && <button type="button" className="manage-secondary" disabled={!!busy} onClick={() => { setCashID(''); setCancelID(order.id) }}>Cancel order</button>}
                 </div>
               </div>
+              {cancelled && refundFollowUp && <p>Review any refund for this order in the business’s Stripe Dashboard.</p>}
               {cashID === order.id && <div className="manage-confirm">
                 <p>Confirm you received {euro(order.total_cents)} {order.payment_method === 'cash' ? 'in cash' : 'onsite'}.</p>
                 {order.payment_method === 'onsite' && <label>Received by
@@ -120,7 +122,9 @@ export default function OrdersPanel({ business, changed, canAccept }: { business
                 </div>
               </div>}
               {cancelID === order.id && <div className="manage-confirm">
-                <p>Cancel this order and release its reserved stock? {paid && 'Arrange any refund separately through the original payment method.'}</p>
+                <p>Cancel this order and release its reserved stock?</p>
+                {refundFollowUp && <p>Handle any refund separately in the business’s Stripe Dashboard.</p>}
+                {!online && paid && <p>Arrange any refund separately through the original payment method.</p>}
                 <div className="manage-actions">
                   <button type="button" disabled={!!busy} onClick={() => update(order, 'cancelled')}>Confirm cancellation</button>
                   <button type="button" className="manage-secondary" onClick={() => setCancelID('')}>Keep order</button>

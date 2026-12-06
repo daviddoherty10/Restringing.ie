@@ -271,6 +271,44 @@ test('customers can download confirmation only after online payment is verified'
   expect(downloaded).toEqual(confirmation)
 })
 
+test('a stringer can cancel a paid booking and see where to handle a refund', async ({ page }) => {
+  const { order } = await dashboardAPI(page)
+  Object.assign(order, { payment_method: 'online', payment_status: 'paid' })
+  await page.goto('/manage')
+  await page.getByRole('button', { name: 'Cancel order', exact: true }).click()
+  await expect(page.getByText('Handle any refund separately in the business’s Stripe Dashboard.')).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm cancellation', exact: true }).click()
+  const followUp = page.getByText('Review any refund for this order in the business’s Stripe Dashboard.')
+  await expect(followUp).toBeVisible()
+  expect(order.payment_status).toBe('paid')
+
+  order.payment_status = 'refunded'
+  await page.getByRole('button', { name: 'Refresh orders', exact: true }).click()
+  await expect(page.getByText('Payment: refunded', { exact: true })).toBeVisible()
+  await expect(followUp).toHaveCount(0)
+})
+
+test('customers can follow up on a cancelled online payment until it is fully refunded', async ({ page }) => {
+  const { order } = await trackingAPI(page)
+  Object.assign(order, { status: 'placed', payment_method: 'online', payment_status: 'paid' })
+  await page.goto(`/orders/${order.id}`)
+  await page.getByRole('button', { name: 'Cancel placed order' }).click()
+  await expect(page.getByText('Your stringer handles any refund separately.')).toBeVisible()
+
+  Object.assign(order, { status: 'cancelled', payment_status: 'partially_refunded' })
+  await page.getByRole('button', { name: 'Refresh order', exact: true }).click()
+  const followUp = page.getByRole('link', { name: 'Message your stringer' })
+  await expect(followUp).toHaveAttribute('href', `#conversation-${order.id}`)
+  await followUp.click()
+  await expect(page.getByRole('heading', { name: 'Order conversation' })).toBeInViewport()
+  await expect(page.getByText('Partially refunded', { exact: true })).toBeVisible()
+
+  order.payment_status = 'refunded'
+  await page.getByRole('button', { name: 'Refresh order', exact: true }).click()
+  await expect(page.getByText('Refunded', { exact: true })).toBeVisible()
+  await expect(followUp).toHaveCount(0)
+})
+
 test('the workshop cannot accept an online booking until payment is confirmed', async ({ page }) => {
   const { order } = await dashboardAPI(page)
   order.payment_method = 'online'

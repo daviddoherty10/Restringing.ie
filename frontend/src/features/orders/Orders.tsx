@@ -12,7 +12,7 @@ import {
 import { signInURL } from '../../lib/auth-navigation'
 import OrderWorkspace from '../tracking/OrderWorkspace'
 import { useLive } from '../tracking/use-live'
-import { dateTime, stages } from '../tracking/tracking-utils'
+import { dateTime, hasUnrefundedOnlinePayment, stages } from '../tracking/tracking-utils'
 import './Orders.css'
 const euro = (c: number) =>
   new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(
@@ -170,6 +170,7 @@ function OrderDetail({ id }: { id: string }) {
                 {confirm ? (
                   <>
                     <p>Cancel this booking and release its reserved stock?</p>
+                    {hasUnrefundedOnlinePayment(order) && <p>Your stringer handles any refund separately.</p>}
                     <button disabled={busy} onClick={cancel}>
                       {busy ? 'Cancelling…' : 'Confirm cancellation'}
                     </button>{' '}
