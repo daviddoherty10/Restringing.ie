@@ -48,3 +48,24 @@ Use integer euro cents for the fee calculation. As a sandbox example, a saved or
 3. **Reconcile the report in sandbox.** Match the order and saved total to the payment and refund/dispute events in the correct Stripe connected account. Separately match each fee or credit to the business's collection record and provider invoice or other approved reference. Split the report into customer payments, fee assessments, fee collections and credits, and Plus invoices. Compare each business's opening slots, new qualifying jobs, reinstatements, closing slots, amounts assessed, collected, credited and unresolved. If collection is grouped, check that opening amount due plus assessments minus credits and successful collections equals closing amount due. Investigate missing evidence, duplicate references and mismatched cents before any collection. Keep the report limited to people responsible for billing and use order and provider references in place of customer contact details.
 4. **Switch eligibility and rollout together.** Verify that an eligible pay-as-you-go business can accept more than five bookings in the same Irish month, including when it has used all 20 lifetime slots. Check that Plus members and staff see the right permissions and billing copy. Require the engineering and billing owners to approve the sandbox reconciliation and an agreed report-only run before enabling collection.
 5. **Monitor the first billing cycle.** Reconcile each day with the billing operator. If the records diverge or a provider response is ambiguous, pause new fee collection and reconcile before retrying. Keep order processing and the audit history available. Do not lose or rewrite fee and payment evidence when pausing, and leave the old booking ceiling off once the launch model is active.
+
+## Worked report-only reconciliation
+
+Use these fictional rows as a comparison when the fee report is implemented. Both workshops share an owner. Ash starts with 19 free slots used and Birch starts with 7. Both open with €0.00 in fees due. Times are local to Ireland.
+
+This example assumes the full saved booking total is the fee basis before processing fees, per-order half-up rounding, Plus completions leave the allowance untouched, and a partial refund reduces the fee. Confirm those policy decisions before using them on real bookings. The €25 Plus invoice is outside this per-booking report.
+
+| Workshop and order | Local time | Evidence | Original customer payment | Customer refund | Free slots used after event | Fee assessed | Fee credit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Ash A20 | 30 June 23:59 | Paid and completed on pay-as-you-go | €30.00 | — | 20 | €0.00 | — |
+| Ash A21 | 1 July 00:01 | Paid and completed on pay-as-you-go | €34.00 | — | 20 | €1.70 | — |
+| Ash A22 | 1 July 09:00 | Paid and completed on pay-as-you-go | €25.90 | — | 20 | €1.30 | — |
+| Ash A21 | 1 July 09:10 | €4.00 partial refund against the earlier payment | — | €4.00 | 20 | — | €0.20 |
+| Ash A23 | 1 July 10:00 | Checkout expired unpaid | — | — | 20 | — | — |
+| Birch B21 | 1 July 11:00 | Paid and completed on Plus | €34.00 | — | 7 | €0.00 | — |
+
+- **Ash closes June** with €30.00 in customer payments, all 20 free slots used, and €0.00 in fees due.
+- **Ash closes July** with €59.90 in customer payments and €4.00 refunded. The fee balance is €0.00 opening + €3.00 assessed − €0.20 credited − €0.00 collected = **€2.80 due**. A21 retains its original €1.70 assessment and carries a separate €0.20 credit.
+- **Birch closes July** with €34.00 in customer payments, seven free slots used and **€0.00 in booking fees due**. Birch's records reconcile separately from Ash's.
+
+When checking the report, replay the completion for A22 and the refund for A21 using their original event references. Closing amounts and slot counts should match the first run. Then change a refund reference or amount on one side of the comparison and verify that the mismatch is flagged before collection.
