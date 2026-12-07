@@ -4,14 +4,16 @@ Use this list before opening paid bookings on the public domain. Record the date
 
 ## 1. Set the launch scope
 
-Decisions confirmed by the project owner on 4 December 2026.
+Decisions confirmed by the project owner on 4 and 7 December 2026.
 
 - [x] **Customers pay online.** Collect payment before confirming the booking. [Current payment flow](../engineering/racket-payments.md)
 - [x] **Set business pricing.** Each stringing business gets its first 20 completed, paid restrings free of the platform service charge over the lifetime of the business account. After that, pay-as-you-go costs 5% per qualifying restring. Plus costs €25 per month and includes unlimited restrings with zero per-booking platform service charge. [Current billing rules](../engineering/subscriptions-and-cash.md)
 - [x] **Include lockers at launch.** Complete the controlled trial at one indoor location before advertising locker drop-off. [Pilot roadmap](../../business/implementation-roadmap.md)
 - [ ] Agree the online-only cutover for existing orders and stringers who have yet to connect Stripe.
 - [ ] Confirm the fee basis and rounding, the treatment of pre-launch orders, how Plus bookings count toward the lifetime allowance, when fees are billed, and how refunds and disputes affect the allowance and charges. [Decisions to confirm](../engineering/launch-fee-cutover.md#decisions-to-record-before-implementation)
-- [ ] Confirm the locker venue and insurance. Rehearse lost access, failed handovers and staffed recovery, and record the trial results.
+- [x] Select Carrickmines Tennis Club for the first locker pilot. David will run the pilot with existing customers. Other invited launch stringers are expected to use their usual handover arrangements.
+- [x] Choose the intended service contract and support model. The customer contracts with the named stringing business. Restringing.ie helps resolve complaints.
+- [ ] Obtain written club permission and confirm custody and insurance. Check the installed locker, rehearse lost access, failed handovers and staffed recovery, and record the trial results.
   - [x] Prepare the [locker pilot runbook](../../business/locker-pilot-runbook.md) and walk through fictional handover and recovery cases. Codex completed the tabletop rehearsal. Physical and venue checks remain open.
 
 ## 2. Finish the booking and payment flow
@@ -43,13 +45,13 @@ Decisions confirmed by the project owner on 4 December 2026.
 
 - [ ] **Onboard the first stringers.** Check public identity and contact details, service prices, stock, turnaround and handover instructions. Verify the review workflow and have each business accept and complete a test booking. Confirm Stripe account readiness for each stringer taking online payments.
   - [x] Rehearse onboarding a fictional stringer through verification, approval, Stripe readiness and the first completed booking. [Onboarding steps and test](../engineering/stringer-dashboard.md#onboard-a-launch-stringer)
-- [ ] **Publish reviewed terms and policies.** Confirm the operator, contracting trader and support contacts. Have the appropriate advisers review the actual booking and payment arrangements, then publish the final notices and activate the reviewed disclosures. Use the [compliance checklist](compliance-launch-checklist.md) for the detailed sign-offs.
+- [ ] **Publish reviewed terms and policies.** Confirm the operator, each contracting trader’s details and the support contacts. Have the appropriate advisers review the actual booking and payment arrangements, then publish the final notices and activate the reviewed disclosures. Use the [compliance checklist](compliance-launch-checklist.md) for the detailed sign-offs.
 - [ ] **Assign support and incident owners.** Give customers a working help route. Rehearse failed sign-in, a lost or late racket, cancellations, refunds, disputes and a privacy request. Record who responds and how they escalate to the stringer or payment provider. Review new submissions in **Admin → Complaints**, where reports awaiting review appear first.
   - [x] Rehearse failed sign-in locally. [Desktop and mobile tests](../../frontend/tests/e2e/auth.spec.ts) cover SMS unavailable, invalid codes and recovery after the server’s code-check rate limit.
   - [x] Add an order-specific help route. Customers can message the stringer or open a Restringing.ie support report from tracking. The report carries the order reference and shows a receipt and case updates.
   - [x] Rehearse a customer reporting a missed collection. On 5 December 2026, Codex opened the order-specific report from signed-in hosted tracking on [`197947a`](https://github.com/daviddoherty10/Restringing.ie/commit/197947ac5ce472073545b45a774dcf3a345627cc) and verified the return link. An [isolated integration test](../../backend/internal/marketplace/complaints_test.go) verified duplicate submission, order ownership checks, administrator resolution and the customer update.
   - [x] Rehearse a privacy access request locally. Codex verified submission, admin review, private download and access controls on desktop and mobile. [Rehearsal steps and results](../engineering/compliance-implementation.md#local-privacy-request-rehearsal)
-  - [ ] Assign a named responder for customer reports and confirm how new cases are noticed during the launch trial.
+  - [ ] Assign a named responder for customer reports and confirm how new cases are noticed during the launch trial. Verify that the responder can follow up with the stringer and update the customer. For locker incidents, agree how David will coordinate with the club.
 
 ## 4. Rehearse production and decide whether to open
 
