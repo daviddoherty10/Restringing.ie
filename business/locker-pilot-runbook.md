@@ -1,18 +1,23 @@
 # Indoor locker pilot runbook
 
-Use this for the first trial at one staffed indoor venue. The pilot covers
-online-paid restringing bookings, one assigned stringer and a staffed fallback.
-The locker, venue and insurance remain open launch items. The
+The first locker trial is planned for Carrickmines Tennis Club. David will lead
+the trial and restring for a small group of his existing customers. The pilot
+covers online-paid bookings and a staffed fallback. Other invited launch
+stringers are expected to use their usual handover arrangements.
+
+Club permission, insurance and the physical trial still need confirmation. The
 [roadmap](implementation-roadmap.md) sets the trial size and launch gates.
 
 ## Before inviting customers
 
-- Record the venue, opening hours, staff handover point, trial lead, venue duty
-  contact, stringer and backup responder in the private trial log. Give customers
-  the staffed handover instructions and a working contact route.
-- File written host permission and insurance confirmation for rackets in custody
-  and transit. Complete the planned installation, electrical and conformity
-  checks. Agree who may operate the venue's staff recovery procedure.
+- Record the opening hours, staff handover point, venue duty contact and backup
+  responder in the private trial log. Give customers the staffed handover
+  instructions and a working contact route.
+- Obtain written club permission. Agree who holds custody at each handover and
+  confirm whose insurance covers rackets from drop-off to collection, including
+  locker storage, transport and work on the racket. Complete the planned
+  installation, electrical and conformity checks. Agree who may operate the
+  venue's staff recovery procedure.
 - Demonstrate a drop-off and a collection with a dummy racket. Verify the door
   and latch indications, late or failed access, loss of connectivity and a
   staffed handover. Invite five to ten existing customers once these checks pass.
