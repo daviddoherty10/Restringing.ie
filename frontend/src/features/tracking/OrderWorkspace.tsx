@@ -424,9 +424,8 @@ export default function OrderWorkspace({
             ) : (
               <p>
                 <a className="tracking-support-link" href={`#conversation-${order.id}`}>
-                  Open the order conversation
-                </a>{' '}
-                to agree collection arrangements.
+                  Ask about collection
+                </a>
               </p>
             )}
             {feedback && <p role="status">{feedback}</p>}

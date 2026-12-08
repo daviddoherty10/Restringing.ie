@@ -168,7 +168,7 @@ test('customers can ask about ordinary handover from collection details', async 
   await page.goto(`/orders/${f.order.id}`)
 
   const details = page.getByRole('region', { name: 'Collection details' })
-  const handover = details.getByRole('link', { name: 'Open the order conversation' })
+  const handover = details.getByRole('link', { name: 'Ask about collection' })
   await handover.focus()
   await page.keyboard.press('Enter')
   const heading = page.getByRole('heading', { name: 'Order conversation' })
