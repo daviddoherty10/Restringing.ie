@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import {catalogueAPI} from './catalogue-fixture.ts'
+import {catalogueAPI,catalogueID} from './catalogue-fixture.ts'
 test('privacy and reporting pages have labelled controls, keyboard access and no axe violations',async({page})=>{
  await catalogueAPI(page)
  await page.route('**/api/v1/me/privacy-requests*',route=>route.fulfill({json:[]}))
@@ -12,4 +12,37 @@ test('privacy and reporting pages have labelled controls, keyboard access and no
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  }
  await page.goto('/account/privacy');await page.screenshot({path:'/tmp/restringing-privacy-mobile.png',fullPage:true})
+})
+
+test('keyboard pagination keeps focus on the directory results', async ({ page }) => {
+  await catalogueAPI(page)
+  const listings = Array.from({ length: 13 }, (_, index) => ({
+    id: catalogueID(index + 1),
+    name: `Preview stringer ${index + 1}`,
+    area: 'Dublin',
+    county: 'Dublin',
+    booking_available: false,
+  }))
+  await page.route('**/api/v1/stringers?*', route => {
+    const currentPage = Number(new URL(route.request().url()).searchParams.get('page'))
+    return route.fulfill({ json: {
+      data: listings.slice((currentPage - 1) * 12, currentPage * 12),
+      total: listings.length,
+      page: currentPage,
+      page_size: 12,
+    } })
+  })
+
+  await page.goto('/search')
+  const heading = page.getByRole('heading', { name: 'Stringer directory' })
+  for (const [button, firstResult] of [['Next', 13], ['Previous', 1]] as const) {
+    const pager = page.getByRole('button', { name: button, exact: true })
+    await pager.scrollIntoViewIfNeeded()
+    await pager.press('Enter')
+    await expect(page.getByRole('heading', { name: `Preview stringer ${firstResult}`, exact: true })).toBeVisible()
+    await expect(heading).toBeFocused()
+    const headingTop = await heading.evaluate(element => element.getBoundingClientRect().top)
+    const headerBottom = await page.getByRole('banner').evaluate(element => element.getBoundingClientRect().bottom)
+    expect(headingTop).toBeGreaterThanOrEqual(headerBottom)
+  }
 })

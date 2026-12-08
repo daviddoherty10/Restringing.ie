@@ -25,6 +25,7 @@ export function Directory({embedded = false}: {embedded?: boolean}) {
   const [retry,setRetry] = useState(0)
   const seq = useRef(0)
   const locationField = useRef<HTMLInputElement>(null)
+  const resultsHeading = useRef<HTMLHeadingElement>(null)
   useEffect(()=>{ const timer = window.setTimeout(()=>{setQ(input.trim());setPage(1)},350);return ()=>clearTimeout(timer)},[input])
   useEffect(()=>{
     const controller = new AbortController()
@@ -36,6 +37,13 @@ export function Directory({embedded = false}: {embedded?: boolean}) {
     return ()=>{controller.abort()}
   },[q,county,sport,page,retry,embedded])
   function submit(e:FormEvent){e.preventDefault();setQ(input.trim());setPage(1)}
+  function changePage(next: number) {
+    resultsHeading.current?.focus({ preventScroll: true })
+    resultsHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    setPage(next)
+    setLoading(true)
+  }
+
   const heading = q ? `Stringers near ${q}` : 'Stringer directory'
   const Heading = embedded ? 'h2' : 'h1'
   return <>
@@ -44,7 +52,7 @@ export function Directory({embedded = false}: {embedded?: boolean}) {
       <div className="marketplace-search-row"><input ref={locationField} id="marketplace-location" type="search" placeholder="Try Carrickmines or D18" value={input} onChange={e=>setInput(e.target.value)}/><button type="submit">Search <span aria-hidden="true">→</span></button></div>
     </form></div>}
     <section className="marketplace-results" aria-labelledby={embedded ? 'home-directory-title' : 'directory-title'}><div className="marketplace-container">
-      <div className="marketplace-toolbar"><Heading id={embedded ? 'home-directory-title' : 'directory-title'}>{heading}</Heading>{!loading&&!error&&<span className="marketplace-results-count">{total} listed</span>}</div>
+      <div className="marketplace-toolbar"><Heading ref={resultsHeading} tabIndex={-1} id={embedded ? 'home-directory-title' : 'directory-title'}>{heading}</Heading>{!loading&&!error&&<span className="marketplace-results-count">{total} listed</span>}</div>
       {!embedded&&<details className="directory-filters"><summary>Filters</summary>
         <label className="marketplace-sort">County <input aria-label="Filter by county" value={county} onChange={e=>{setCounty(e.target.value);setPage(1);setLoading(true)}} placeholder="e.g. Dublin"/></label>
         <div className="marketplace-filters" aria-label="Racket sport">{(['','tennis','badminton','squash'] as Sport[]).map(s=><button type="button" key={s} className={sport===s?'marketplace-filter active':'marketplace-filter'} aria-pressed={sport===s} onClick={()=>{if(s===sport)return;setSport(s);setPage(1);setLoading(true)}}>{s||'All rackets'}</button>)}</div>
@@ -52,7 +60,7 @@ export function Directory({embedded = false}: {embedded?: boolean}) {
         <p>Locality and district centres adapted from <a href="https://www.geonames.org/">GeoNames</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
       </details>}
     {loading?<div role="status" className="marketplace-empty">Loading approved stringers…</div>:error?<div role={embedded?'status':'alert'} className="marketplace-empty"><h3>Marketplace unavailable</h3><p>{error}</p><button onClick={()=>{setLoading(true);setRetry(n=>n+1)}}>Retry</button></div>:items.length===0?<div className="marketplace-empty"><h3>No stringers found</h3><p>Try another location or clear a filter.</p>{!embedded&&<button type="button" onClick={()=>locationField.current?.focus()}>Edit search</button>}</div>:<div className="workshop-results-list">{items.map(item=><SearchResult key={item.id} item={item}/>)}</div>}
-    {!embedded&&!loading&&!error&&total>12&&<div className="catalogue-pages"><button disabled={page===1} onClick={()=>{setPage(p=>p-1);setLoading(true)}}>Previous</button><span>Page {page} of {Math.ceil(total/12)}</span><button disabled={page*12>=total} onClick={()=>{setPage(p=>p+1);setLoading(true)}}>Next</button></div>}
+    {!embedded&&!loading&&!error&&total>12&&<div className="catalogue-pages"><button disabled={page===1} onClick={() => changePage(page - 1)}>Previous</button><span>Page {page} of {Math.ceil(total/12)}</span><button disabled={page*12>=total} onClick={() => changePage(page + 1)}>Next</button></div>}
     {embedded&&<p className="directory-more"><a className="text-link" href="/search">Browse all stringers</a></p>}
     </div></section></>
 }
