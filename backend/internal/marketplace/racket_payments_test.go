@@ -664,6 +664,64 @@ func TestIntegrationPaymentWebhookRejectsUnsignedAndForeignAccountEvents(t *test
 	}
 }
 
+func TestIntegrationCardDisputeAndOrderSupportResolveSeparately(t *testing.T) {
+	f, p := paymentFixture(t)
+	ctx := context.Background()
+	order := onlineOrder(t, f)
+	if _, err := f.store.StartOrderPayment(ctx, f.customer, order.ID); err != nil {
+		t.Fatal(err)
+	}
+	p.session.Status = "complete"
+	p.session.PaymentStatus = "paid"
+	p.session.PaymentIntent = "pi_racket"
+	p.charge = RacketCharge{PaymentIntent: "pi_racket", Amount: order.TotalCents, Currency: "eur", Metadata: map[string]string{"order_id": order.ID}}
+	wantStatus(t, racketEvent(f, "evt_paid_before_dispute", "checkout.session.completed", "acct_stringer", "cs_racket"), http.StatusOK)
+	for i := 0; i < 2; i++ {
+		wantStatus(t, racketEvent(f, "evt_open_dispute", "charge.dispute.created", "acct_stringer", "dp_racket"), http.StatusOK)
+	}
+
+	saved, err := f.store.GetOrder(ctx, f.customer, order.ID)
+	if err != nil || saved.PaymentStatus != "paid" || !saved.PaymentReviewRequired || len(saved.PaymentEvents) != 2 {
+		t.Fatalf("expected a paid order with one dispute entry and active review: %+v, %v", saved, err)
+	}
+	queue, err := f.store.CaseList(ctx, f.admin, true, 1)
+	if err != nil || len(queue) != 0 {
+		t.Fatalf("payment dispute unexpectedly created a support case: %+v, %v", queue, err)
+	}
+	report := CaseInput{
+		Kind: "order", OrderID: order.ID, Location: "/orders/" + order.ID,
+		Details: "Please help with the payment dispute on this booking.", GoodFaith: true,
+	}
+	res := f.request(t, http.MethodPost, "/me/cases", report, f.customer, map[string]string{"Idempotency-Key": "dispute-support-test-key"})
+	wantStatus(t, res, http.StatusCreated)
+	queue, err = f.store.CaseList(ctx, f.admin, true, 1)
+	if err != nil || len(queue) != 1 || queue[0].OrderID != order.ID {
+		t.Fatalf("expected one linked support case: %+v, %v", queue, err)
+	}
+	caseID := queue[0].ID
+	if _, err = f.store.ActCase(ctx, f.admin, caseID, CaseAction{
+		Version: queue[0].Version, Status: "resolved", Reason: "The stringer is following up through Stripe.",
+	}, false); err != nil {
+		t.Fatal(err)
+	}
+	inbox, err := f.store.CaseInbox(ctx, f.customer)
+	if err != nil || len(inbox) != 1 || inbox[0].CaseID != caseID {
+		t.Fatalf("customer did not receive the support update: %+v, %v", inbox, err)
+	}
+
+	_, err = f.store.UpdateStatus(ctx, f.owner, order.ID, "accepted")
+	wantProblem(t, err, "online_payment_required")
+	p.disputeStatus = "won"
+	wantStatus(t, racketEvent(f, "evt_dispute_closed", "charge.dispute.closed", "acct_stringer", "dp_racket"), http.StatusOK)
+	saved, err = f.store.GetOrder(ctx, f.customer, order.ID)
+	if err != nil || saved.PaymentStatus != "paid" || saved.PaymentReviewRequired {
+		t.Fatalf("expected the won dispute to clear review: %+v, %v", saved, err)
+	}
+	if _, err = f.store.UpdateStatus(ctx, f.owner, order.ID, "accepted"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestIntegrationRefundBeforeCheckoutEventDoesNotRegress(t *testing.T) {
 	f, p := paymentFixture(t)
 	ctx := context.Background()
