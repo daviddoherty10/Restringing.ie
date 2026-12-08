@@ -83,7 +83,7 @@ export default function Conversation({ orderID }: { orderID: string }) {
       <div className="tracking-section-heading">
         <div>
           <p className="marketplace-kicker">STAY IN TOUCH</p>
-          <h2 id={`conversation-${orderID}`}>Order conversation</h2>
+          <h2 id={`conversation-${orderID}`} tabIndex={-1}>Order conversation</h2>
         </div>
         <button type="button" onClick={live.refresh}>
           Refresh messages

@@ -80,6 +80,7 @@ Decisions confirmed by the project owner on 4 and 7 December 2026.
   - [ ] Send hosted uptime and readiness test alerts to the named responder. Verify SMS failure visibility and Stripe webhook delivery.
 - [ ] **Run the launch rehearsal.** On a phone and desktop, sign in, book a full bed and a hybrid, verify the price and payment, receive the confirmation, and track the order through collection. Run the assigned stringer's workflow and check staff and admin permissions. Repeat keyboard and accessibility checks on the launch build.
   - [x] Complete a local full-bed and hybrid booking through collection. On 3 December 2026, Codex verified the totals, confirmation records, onsite receipts, stock consumption, review eligibility, and permissions for the four demo roles. [Local rehearsal results](../demo/README.md#local-rehearsal-on-3-december-2026)
+  - [x] Verify the local customer handover path on desktop and mobile. The [tracking test](../../frontend/tests/e2e/tracking.spec.ts) checks that customers can reach the conversation by keyboard and send a collection question before instructions appear.
   - [x] Verify local keyboard focus when changing directory results pages. [Desktop and mobile accessibility tests](../../frontend/tests/e2e/accessibility.spec.ts) check that focus returns to the results heading.
   - [ ] Repeat on the hosted launch build with SMS sign-in, Stripe payment, email confirmation, and a phone and desktop accessibility check.
 - [ ] **Switch on online-only bookings.** [Payment setup](../engineering/racket-payments.md#online-only-launch)
