@@ -403,9 +403,16 @@ func TestIntegrationExpiredCheckoutReleasesStockOnce(t *testing.T) {
 	grip, stock := gripFixture(t, f, 1)
 	f.booking.GripProductID = grip.ID
 	o := onlineOrder(t, f)
+	booking := f.booking
+	booking.PaymentMethod = "online"
+	quotePath := "/stringers/" + f.shop.ID + "/quotes"
+	checkoutPath := "/orders/" + o.ID + "/payment-checkout"
 	for i := 0; i < 2; i++ {
-		if _, err := f.store.StartOrderPayment(ctx, f.customer, o.ID); err != nil {
-			t.Fatal(err)
+		checkout := f.request(t, http.MethodPost, checkoutPath, struct{}{}, f.customer, nil)
+		wantStatus(t, checkout, http.StatusCreated)
+		var redirect RedirectURL
+		if err := json.Unmarshal(checkout.Body.Bytes(), &redirect); err != nil || redirect.URL == "" || redirect.URL != p.session.URL {
+			t.Fatalf("checkout did not return the open session: %+v, %v", redirect, err)
 		}
 	}
 	if len(p.keys) != 1 {
@@ -413,6 +420,11 @@ func TestIntegrationExpiredCheckoutReleasesStockOnce(t *testing.T) {
 	}
 	assertStringLedger(t, f, f.lot.ID, 1, 1)
 	assertGripLedger(t, f, stock.InventoryID, 1, 1)
+	blockedQuote := f.request(t, http.MethodPost, quotePath, booking, f.other, nil)
+	wantStatus(t, blockedQuote, http.StatusConflict)
+	if !strings.Contains(blockedQuote.Body.String(), "out_of_stock") {
+		t.Fatalf("expected the open checkout to block another customer's quote: %s", blockedQuote.Body.String())
+	}
 
 	_, err := f.store.Pool.Exec(ctx, `INSERT INTO order_checkout_attempts(order_id,account_id,session_id,expires_at,resolved)
 		VALUES($1,'acct_stringer','cs_previous',now(),true)`, o.ID)
@@ -462,11 +474,18 @@ func TestIntegrationExpiredCheckoutReleasesStockOnce(t *testing.T) {
 	if err != nil || workshopInbox.Total != 0 {
 		t.Fatalf("workshop should not be notified about an unpaid expiry: %+v, %v", workshopInbox, err)
 	}
-	booking := f.booking
-	booking.PaymentMethod = "online"
-	if _, err := f.store.CreateQuote(ctx, f.other, f.shop.ID, booking); err != nil {
-		t.Fatalf("released stock should be available to another customer: %v", err)
+	nextQuote := f.request(t, http.MethodPost, quotePath, booking, f.other, nil)
+	wantStatus(t, nextQuote, http.StatusCreated)
+	var quote Quote
+	if err := json.Unmarshal(nextQuote.Body.Bytes(), &quote); err != nil {
+		t.Fatal(err)
 	}
+	if _, _, err := f.store.CreateOrder(ctx, f.other, quote.ID, "after-expiry-booking-key"); err != nil {
+		t.Fatalf("another customer could not book the released stock: %v", err)
+	}
+	wantStatus(t, racketEvent(f, "evt_expiry_after_rebooking", "checkout.session.expired", "acct_stringer", "cs_racket"), http.StatusOK)
+	assertStringLedger(t, f, f.lot.ID, 1, 1)
+	assertGripLedger(t, f, stock.InventoryID, 1, 1)
 }
 
 func TestIntegrationCancelOnlineCheckoutExpiresBeforeReleasingStock(t *testing.T) {
