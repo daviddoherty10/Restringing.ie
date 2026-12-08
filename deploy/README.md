@@ -83,6 +83,26 @@ cannot work with the current schema, or Coolify cannot switch the app images
 independently, keep bookings paused and deploy a forward fix. Handle a database
 restore through the [recovery procedure](../docs/hosting/backup-recovery.md).
 
+#### Verify the published rollback image pairs
+
+Set `CURRENT_SHA` and `FALLBACK_SHA` to the full commits recorded for the
+current release and its rehearsed fallback. Run this from an operator machine
+with Docker Buildx and access to the same GHCR packages used by the deployment:
+
+```sh
+python3 scripts/check-rollback-images.py "$CURRENT_SHA" "$FALLBACK_SHA" --arch amd64
+```
+
+Choose the architecture of the deployment host. The check reads the registry
+metadata for both web and API images in each pair and verifies their platform
+and revision labels. Save the four digest references with the release record.
+Stop if any image is missing or fails a check. Also confirm registry access
+from Coolify before switching. The preflight does not start containers or
+prove compatibility with the deployed schema.
+
+On 8 December 2026, the preflight accepted all four AMD64 artifacts for the
+published release pair rehearsed below.
+
 #### Local rehearsal on 3 December 2026
 
 Codex started release [`3032018`](https://github.com/daviddoherty10/Restringing.ie/commit/30320188ff641bac32aa68b4724e3b1a1df68ba4)
