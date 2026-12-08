@@ -38,11 +38,15 @@ test('keyboard pagination keeps focus on the directory results', async ({ page }
   for (const [button, firstResult] of [['Next', 13], ['Previous', 1]] as const) {
     const pager = page.getByRole('button', { name: button, exact: true })
     await pager.scrollIntoViewIfNeeded()
-    await pager.press('Enter')
+    await pager.evaluate(element => element.focus({ preventScroll: true }))
+    await expect(pager).toBeFocused()
+    await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { name: `Preview stringer ${firstResult}`, exact: true })).toBeVisible()
     await expect(heading).toBeFocused()
-    const headingTop = await heading.evaluate(element => element.getBoundingClientRect().top)
-    const headerBottom = await page.getByRole('banner').evaluate(element => element.getBoundingClientRect().bottom)
-    expect(headingTop).toBeGreaterThanOrEqual(headerBottom)
+    await expect.poll(async () => {
+      const header = await page.getByRole('banner').boundingBox()
+      const results = await heading.boundingBox()
+      return Boolean(header && results && results.y >= header.y + header.height)
+    }).toBe(true)
   }
 })

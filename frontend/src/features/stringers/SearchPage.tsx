@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { marketplaceAPI, MarketplaceError, type Service, type Stringer } from '../../lib/marketplace-api'
 import { MarketplaceHeader, MarketplaceFooter } from '../../components/layout/MarketplaceLayout'
 import ListingContact from './ListingContact'
@@ -26,7 +26,18 @@ export function Directory({embedded = false}: {embedded?: boolean}) {
   const seq = useRef(0)
   const locationField = useRef<HTMLInputElement>(null)
   const resultsHeading = useRef<HTMLHeadingElement>(null)
-  useEffect(()=>{ const timer = window.setTimeout(()=>{setQ(input.trim());setPage(1)},350);return ()=>clearTimeout(timer)},[input])
+  useEffect(() => {
+    const query = input.trim()
+    if (query === q) return
+    const timer = window.setTimeout(() => { setQ(query); setPage(1) }, 350)
+    return () => clearTimeout(timer)
+  }, [input, q])
+  useLayoutEffect(() => {
+    const heading = resultsHeading.current
+    if (heading && document.activeElement === heading) {
+      heading.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+  }, [page])
   useEffect(()=>{
     const controller = new AbortController()
     const current = ++seq.current
@@ -39,7 +50,6 @@ export function Directory({embedded = false}: {embedded?: boolean}) {
   function submit(e:FormEvent){e.preventDefault();setQ(input.trim());setPage(1)}
   function changePage(next: number) {
     resultsHeading.current?.focus({ preventScroll: true })
-    resultsHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
     setPage(next)
     setLoading(true)
   }
