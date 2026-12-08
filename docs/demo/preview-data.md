@@ -113,7 +113,7 @@ go -C backend run ./cmd/preview confirmation-email -order "$order_id" > "$draft_
 printf '%s\n' "$draft_dir/confirmation.eml"
 ```
 
-Open the file in a mail client or text editor to review the saved setup, price and any terms captured at booking. The sender and recipient addresses end in `.invalid`. The command only reads saved confirmations for the fictional customer in the isolated local database and writes the draft to standard output. It does not connect to a mail provider. Remove the local file when you finish reviewing it.
+Open the file in a mail client or text editor to review the saved setup, price and any terms captured at booking. The sender and recipient addresses end in `.invalid`. The command only reads saved confirmations for the fictional customer in the isolated local database and writes the draft to standard output. It does not connect to a mail provider. Remove the local file when you finish reviewing it. The [integration test](../../backend/internal/preview/confirmation_email_test.go) checks that changing or removing the customer's profile email and later refunding the booking leave the original draft and its fictional address unchanged.
 
 ## Isolation and repeatability
 
