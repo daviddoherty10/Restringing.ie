@@ -67,8 +67,10 @@ func TestIntegrationPreviewConfirmationEmail(t *testing.T) {
 			t.Fatalf("generated email for unpaid or inaccessible order %s", orderID)
 		}
 	}
-	if _, err = pool.Exec(ctx, `INSERT INTO order_payment_events(order_id,from_status,to_status,reason)
-		VALUES($1,'unpaid','paid','Fictional payment evidence')`, order.ID); err != nil {
+	if _, err = pool.Exec(ctx, `WITH paid AS (
+		UPDATE orders SET payment_status='paid' WHERE id=$1 RETURNING id
+	) INSERT INTO order_payment_events(order_id,from_status,to_status,reason)
+		SELECT id,'unpaid','paid','Fictional payment evidence' FROM paid`, order.ID); err != nil {
 		t.Fatal(err)
 	}
 	terms.Version = "Fictional terms v2"
@@ -80,7 +82,8 @@ func TestIntegrationPreviewConfirmationEmail(t *testing.T) {
 	if err := ConfirmationEmail(ctx, pool, order.ID, &out); err != nil {
 		t.Fatal(err)
 	}
-	message, err := mail.ReadMessage(&out)
+	draft := out.String()
+	message, err := mail.ReadMessage(strings.NewReader(draft))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,5 +114,32 @@ func TestIntegrationPreviewConfirmationEmail(t *testing.T) {
 		if strings.Contains(body, absent) {
 			t.Errorf("rehearsal draft unexpectedly contains %q", absent)
 		}
+	}
+
+	// The draft is a historical record addressed only to the fixture mailbox.
+	for _, step := range []struct {
+		name string
+		sql  string
+		arg  string
+	}{
+		{"profile email changed", `UPDATE users SET email='updated@example.invalid' WHERE id=$1`, customer.ID},
+		{"profile email removed", `UPDATE users SET email=NULL WHERE id=$1`, customer.ID},
+		{"booking fully refunded", `WITH refunded AS (
+			UPDATE orders SET payment_status='refunded' WHERE id=$1 RETURNING id
+		) INSERT INTO order_payment_events(order_id,from_status,to_status,reason)
+			SELECT id,'paid','refunded','Fictional refund evidence' FROM refunded`, order.ID},
+	} {
+		t.Run(step.name, func(t *testing.T) {
+			if _, err := pool.Exec(ctx, step.sql, step.arg); err != nil {
+				t.Fatal(err)
+			}
+			var revised bytes.Buffer
+			if err := ConfirmationEmail(ctx, pool, order.ID, &revised); err != nil {
+				t.Fatal(err)
+			}
+			if revised.String() != draft {
+				t.Fatal("draft changed with live profile or payment status")
+			}
+		})
 	}
 }
