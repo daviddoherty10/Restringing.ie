@@ -90,6 +90,29 @@ web container and proxy routing. If the API is healthy but login or billing fail
 check `/api/v1/auth/config`, Twilio delivery failures and Stripe webhook delivery
 history. An unavailable provider is not proof that the whole app needs a restart.
 
+## Hand off a customer support case
+
+During the launch trial, have the named responder check **Admin → Complaints**
+at the agreed times and hand off open cases to the backup before going off duty.
+Use the case reference to find the order and workshop. If a customer calls again,
+look up the existing case so the next responder can use the same record.
+
+Set the case to **In review** and explain who will follow up and when the
+customer should expect another update. For example, “We’re checking the
+collection details with the workshop and will update this case by 6 pm.”
+The customer and workshop owner can see the outcome. Keep private contact
+details out of the outcome and use the case audit history to review earlier
+decisions. If the app says the case changed, refresh it, read the latest
+update, and decide whether the proposed response still applies.
+
+Verify the recorded resolution and tell the customer and workshop owner where
+to read their case update. In the [local rehearsal][case-test], an administrator opened a
+review, a second tab tried to dismiss the older version, and a refreshed tab
+resolved it. The stale edit left the review intact, and each accepted update
+generated one in-app notification for the customer and one for the workshop owner.
+
+[case-test]: ../../backend/internal/marketplace/complaints_test.go
+
 ## Browser errors with PostHog
 
 The PostHog project is Restringing.ie, ID 353943, in EU Cloud.

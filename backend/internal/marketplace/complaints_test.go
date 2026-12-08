@@ -116,13 +116,37 @@ func TestIntegrationCustomerReportsFromOrderTracking(t *testing.T) {
 		queue[0].OrderID != order.ID || queue[0].StringerID != f.shop.ID {
 		t.Fatalf("admin queue did not contain exactly one report for this order: %v", err)
 	}
-	if _, err := f.store.ActCase(ctx, f.admin, receipt.ID, CaseAction{
-		Version: queue[0].Version, Status: "resolved", Reason: "The test customer was offered another collection time.",
-	}, false); err != nil {
-		t.Fatal(err)
+	actionPath := "/admin/cases/" + receipt.ID
+	firstUpdate := CaseAction{
+		Version: queue[0].Version, Status: "in_review",
+		Reason: "We are checking the collection details with the workshop.",
 	}
-	inbox, err := f.store.CaseInbox(ctx, f.customer)
-	if err != nil || len(inbox) != 1 || inbox[0].CaseID != receipt.ID {
-		t.Fatalf("customer did not receive a case update: %v", err)
+	wantStatus(t, f.request(t, http.MethodPatch, actionPath, firstUpdate, f.admin, nil), http.StatusOK)
+	staleUpdate := CaseAction{
+		Version: firstUpdate.Version, Status: "dismissed", Reason: "Outdated review from a second tab.",
+	}
+	conflict := f.request(t, http.MethodPatch, actionPath, staleUpdate, f.admin, nil)
+	wantStatus(t, conflict, http.StatusConflict)
+
+	refreshed, err := f.store.CaseList(ctx, f.admin, true, 1)
+	if err != nil || len(refreshed) != 1 || refreshed[0].Status != "in_review" ||
+		refreshed[0].Outcome != firstUpdate.Reason || refreshed[0].Version != firstUpdate.Version+1 {
+		t.Fatalf("the stale update changed the active review: %+v, %v", refreshed, err)
+	}
+	resolution := CaseAction{
+		Version: refreshed[0].Version, Status: "resolved",
+		Reason: "The test customer was offered another collection time.",
+	}
+	wantStatus(t, f.request(t, http.MethodPatch, actionPath, resolution, f.admin, nil), http.StatusOK)
+
+	for _, participant := range []Actor{f.customer, f.owner} {
+		inbox, err := f.store.CaseInbox(ctx, participant)
+		if err != nil || len(inbox) != 2 || inbox[0].CaseID != receipt.ID || inbox[1].CaseID != receipt.ID {
+			t.Fatalf("the review and resolution should each send one case update: %+v, %v", inbox, err)
+		}
+	}
+	decisions, err := f.store.CaseDecisions(ctx, f.owner, f.shop.ID)
+	if err != nil || len(decisions) != 1 || decisions[0].Status != "resolved" || decisions[0].Outcome != resolution.Reason {
+		t.Fatalf("workshop owner did not receive the final outcome: %+v, %v", decisions, err)
 	}
 }
