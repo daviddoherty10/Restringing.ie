@@ -162,6 +162,32 @@ test('stringers can flag delays, confirm an estimate and add collection instruct
   expect(f.order.status).toBe('in_progress')
   expect(f.order.total_cents).toBe(2599)
 })
+test('customers can ask about ordinary handover from collection details', async ({ page }) => {
+  const f = await trackingAPI(page)
+  f.order.status = 'ready'
+  await page.goto(`/orders/${f.order.id}`)
+
+  const details = page.getByRole('region', { name: 'Collection details' })
+  const handover = details.getByRole('link', { name: 'Ask about collection' })
+  await handover.focus()
+  await page.keyboard.press('Enter')
+  const heading = page.getByRole('heading', { name: 'Order conversation' })
+  await expect(heading).toBeFocused()
+  await expect(heading).toBeInViewport({ ratio: 1 })
+  await expect.poll(async () => {
+    const headingTop = await heading.evaluate(element => element.getBoundingClientRect().top)
+    const headerBottom = await page.getByRole('banner').evaluate(element => element.getBoundingClientRect().bottom)
+    return headingTop >= headerBottom
+  }).toBe(true)
+  await page.getByLabel('Your message').fill('Can I collect at the workshop after 6pm?')
+  await page.getByRole('button', { name: 'Send message', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Message sent.' })).toBeVisible()
+
+  f.tracking.collection_instructions = 'Collect at the workshop reception after 6pm.'
+  await page.reload()
+  await expect(details.getByText(f.tracking.collection_instructions)).toBeVisible()
+  await expect(handover).toHaveCount(0)
+})
 test('an uncertain message retry keeps its key and creates one message', async ({
   page,
 }) => {

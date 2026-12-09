@@ -423,8 +423,9 @@ export default function OrderWorkspace({
               </p>
             ) : (
               <p>
-                Agree collection arrangements with your stringer in the
-                conversation below.
+                <a className="tracking-support-link" href={`#conversation-${order.id}`}>
+                  Ask about collection
+                </a>
               </p>
             )}
             {feedback && <p role="status">{feedback}</p>}
