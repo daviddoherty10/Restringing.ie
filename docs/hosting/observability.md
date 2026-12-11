@@ -187,6 +187,25 @@ error, and the synthetic query value was absent from both API and web logs.
 Readiness returned to HTTP 200 about two seconds of restarting PostgreSQL, with
 no API restart. Hosted alert delivery still needs a separate test.
 
+### Hosted preview edge check on 11 December 2026
+
+Codex checked the documented preview homepage and readiness endpoint from outside
+Coolify, without a session. The marketplace reported build `197947a`. These
+results apply to that hosted build. Repeat the check against the intended release.
+
+| Check | Result |
+| --- | --- |
+| HTTP redirect | The preview homepage returned HTTP 307 to the same URL over HTTPS. |
+| TLS certificate | Verification passed for `preview.restringing.ie`. The Let's Encrypt certificate expires on 14 February 2027 at 22:42 UTC. |
+| Homepage headers | The HTTPS response included Content Security Policy with framing denied, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a permissions policy disabling camera, microphone and geolocation. |
+| Readiness | `/api/v1/ready` returned HTTP 200 with `{"status":"ok"}`, `Cache-Control: no-store` and a request ID. |
+
+Both HTTPS routes returned HTTP 200 without edge authentication. Confirm whether
+the preview should be public and verify the intended gate before rehearsing with
+real data. Neither response included HSTS. Review and verify HSTS at the TLS
+terminator. The public check could not verify the API image digest, trusted proxy
+settings, signed-in API errors or downloads, provider modes or image scan results.
+
 ### PostHog and SMS verification
 
 PostHog's project is configured and a sanitized local browser event was accepted
