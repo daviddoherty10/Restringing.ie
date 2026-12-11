@@ -206,6 +206,41 @@ real data. Neither response included HSTS. Review and verify HSTS at the TLS
 terminator. The public check could not verify the API image digest, trusted proxy
 settings, signed-in API errors or downloads, provider modes or image scan results.
 
+### Local release image checks on 11 December 2026
+
+Codex built and exercised the baseline release `7679945` and the updated
+candidate in isolated Linux ARM64 Compose stacks with providers disabled. The
+release marker and readiness passed after migration. The unauthenticated account endpoint returned HTTP 401,
+the landing service returned HTTP 404 for the API route, and the API returned
+`Cache-Control: no-store`. PostgreSQL, the API and the migration runner had no
+published host ports.
+
+Trivy 0.77.0 scanned local Linux ARM64 images with the vulnerability database
+dated 11 December 2026. Counts are package findings at the scanner's severity.
+
+| Image | Baseline critical / high | Updated critical / high |
+| --- | ---: | ---: |
+| API | 0 / 0 | 0 / 0 |
+| Migration runner | 3 / 36 | 1 / 24 |
+| Web | 8 / 91 | 0 / 0 |
+| Landing | 8 / 91 | 0 / 0 |
+| PostgreSQL 17 base | 2 / 102 | Pending refreshed image |
+
+Both Nginx configurations passed syntax validation in the rebuilt images using
+`nginx:1.30.9-alpine-slim` with BusyBox and zlib package updates. Trivy reported
+zero findings in both rebuilt images.
+
+Goose 3.30.2 replaces the migration runner's affected pgx version. The rebuilt
+runner applied all 28 migrations, rolled back to version zero, and reapplied all
+28 on disposable PostgreSQL 17. The source-built and prebuilt Compose checks
+verify that an optional migration URL reaches only the migration runner and
+that existing deployments fall back to the application URL when it is empty.
+
+Review the remaining OS and database findings, then scan the actual published
+digests for the deployment architecture. Confirm the runtime and migration roles
+and their grants on staging. Local scan evidence does not establish the hosted
+image versions or the reachability of each reported package finding.
+
 ### PostHog and SMS verification
 
 PostHog's project is configured and a sanitized local browser event was accepted
