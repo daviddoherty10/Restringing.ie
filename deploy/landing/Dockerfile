@@ -1,4 +1,5 @@
-FROM nginx:1.28-alpine
+FROM nginx:1.30.9-alpine-slim
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client zlib
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY year.js /usr/share/nginx/html/year.js
 COPY index.html favicon.svg /usr/share/nginx/html/

@@ -18,6 +18,9 @@ This is a working engineering checklist, not proof of compliance. The site's leg
 - [ ] Document Stripe subscription billing, VAT display and invoicing, renewals and cancellation.
 - [ ] Review non-essential cookies/scripts before enabling analytics, and implement consent if applicable.
 - [ ] Conduct accessibility and security checks before deployment.
+  - [x] Check the hosted preview HTTPS redirect, certificate, response headers, readiness and served web revision. [11 December 2026 edge evidence](observability.md#hosted-preview-edge-check-on-11-december-2026)
+  - [x] Build, smoke-test and scan local ARM64 images. [11 December 2026 image findings](observability.md#local-release-image-checks-on-11-december-2026)
+  - [ ] Repeat against the intended release and verify the edge access decision, HSTS, trusted proxy configuration, authenticated responses and published image scan.
 
 ## Engineering notes
 The current booking flow supports onsite payments and optional online payment through a stringer’s Stripe account. See [racket payments](../engineering/racket-payments.md) for how payment is recorded and the [public launch to-do list](public-launch-checklist.md) for the planned checkout changes. A public legal page linking to an incomplete draft is not a substitute for a completed privacy notice. Do not publish the draft as an operative legal agreement.

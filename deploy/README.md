@@ -10,6 +10,12 @@ The application stays on the preview subdomain while it is under development. Th
 
 Copy `deploy/.env.example` to `deploy/.env`, and replace the password in both `POSTGRES_PASSWORD` and `DATABASE_URL` with matching, secure values.
 
+For staging and production, set `DATABASE_URL` to a restricted application role and set
+`MIGRATION_DATABASE_URL` to a separate role with the privileges required to run migrations.
+The setting works for both source-built and prebuilt deployments. Existing setups with
+`MIGRATION_DATABASE_URL` unset or empty keep using `DATABASE_URL` for migrations.
+Provision both roles and verify their grants against the target database before switching.
+
 From the repository root:
 
 ```sh

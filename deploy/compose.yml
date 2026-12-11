@@ -26,7 +26,7 @@ services:
       target: migrate
     environment:
       GOOSE_DRIVER: postgres
-      GOOSE_DBSTRING: ${DATABASE_URL:?Set DATABASE_URL}
+      GOOSE_DBSTRING: ${MIGRATION_DATABASE_URL:-${DATABASE_URL:?Set DATABASE_URL}}
       GOOSE_MIGRATION_DIR: /migrations
     command: ["up"]
     depends_on:

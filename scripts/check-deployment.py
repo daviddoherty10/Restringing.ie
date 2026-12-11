@@ -14,10 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 FLAGS = ("BOOKING_LEGAL_ENFORCEMENT", "TRADER_VERIFICATION_ENFORCEMENT", "BOOKING_REQUIRE_ONLINE_PAYMENT")
 
 
-def render(filename, flag_values, image_tag=""):
+def render(filename, flag_values, image_tag="", migration_db_url=""):
     # Do not read real deployment credentials or let ambient provider settings
     # change this configuration-only check.
     env = {"PATH": os.environ["PATH"], "IMAGE_TAG": image_tag,
+           "MIGRATION_DATABASE_URL": migration_db_url,
            **dict(zip(FLAGS, flag_values))}
     result = subprocess.run(
         ["docker", "compose", "--project-directory", str(ROOT),
@@ -48,6 +49,9 @@ def main():
                         f"API must forward {flag} with a disabled default")
             require(not services["db"].get("ports") and not api.get("ports"),
                     "Database and API must remain private")
+            require(services["migrate"]["environment"]["GOOSE_DBSTRING"] ==
+                    api["environment"]["DATABASE_URL"],
+                    "Migrations must fall back to DATABASE_URL without an override")
             require(api["depends_on"]["migrate"]["condition"] == "service_completed_successfully",
                     "API must wait for migrations")
             require(services["db"]["volumes"][0]["source"] == "postgres_data",
@@ -72,6 +76,15 @@ def main():
             require(config["services"][service]["image"] ==
                     f"ghcr.io/daviddoherty10/restringing-ie-{service}:{tag}",
                     f"{service} must respect the selected architecture/release tag")
+    migration_db_url = "postgres://migration_runner@db:5432/restringing"
+    for filename in ("compose.yml", "compose.prebuilt.yml"):
+        default_services = render(filename, ("", "", ""))["services"]
+        services = render(filename, ("", "", ""), migration_db_url=migration_db_url)["services"]
+        require(services["migrate"]["environment"]["GOOSE_DBSTRING"] == migration_db_url,
+                f"{filename} must forward MIGRATION_DATABASE_URL to the migration runner")
+        require(services["api"]["environment"]["DATABASE_URL"] ==
+                default_services["api"]["environment"]["DATABASE_URL"],
+                f"{filename} must keep the API on its own DATABASE_URL")
     print("Both deployment configurations pass: contexts, flags, images, migrations and volumes")
 
 
