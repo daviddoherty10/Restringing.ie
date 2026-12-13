@@ -14,8 +14,8 @@ This is a working engineering checklist, not proof of compliance. The site's leg
 - [ ] Document actual subprocessors, transfer safeguards, processing agreements, security/incident procedures and DPA contact.
 - [ ] Assess DSA, P2B, DAC7, VAT, e-commerce accessibility and relevant micro/small-business exemptions with qualified advisers.
 - [ ] Assess real trader verification obligations; keep private verification evidence away from public APIs.
-- [ ] Confirm search ranking statement matches the backend sort order, and update if ranking is changed.
-- [ ] Document Stripe subscription billing, VAT display and invoicing, renewals and cancellation.
+- [x] Confirm the search ranking statement matches the backend sort order. Review it when the sort changes. See [search transparency](../engineering/compliance-implementation.md#transparency-and-complaints-migration-17).
+- [x] Document the implemented Stripe subscription billing, VAT display, invoicing, renewals and cancellation. Before enabling live billing, verify the approved launch pricing and account configuration. See the [billing runbook](../engineering/subscriptions-and-cash.md#vat-display-invoices-and-renewal).
 - [ ] Review non-essential cookies/scripts before enabling analytics, and implement consent if applicable.
 - [ ] Conduct accessibility and security checks before deployment.
   - [x] Check the hosted preview HTTPS redirect, certificate, response headers, readiness and served web revision. [11 December 2026 edge evidence](observability.md#hosted-preview-edge-check-on-11-december-2026)

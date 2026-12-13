@@ -9,6 +9,7 @@ func TestIntegrationPrivacyIdentityAccessRetriesAndClosure(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 	in := PrivacyInput{Kind: "access", Details: "Account access test"}
+	wantStatus(t, f.request(t, "GET", "/me/privacy-requests", nil, Actor{}, nil), 401)
 	p, e := f.store.RequestPrivacy(ctx, f.customer, in, "privacy-access-test-key")
 	if e != nil {
 		t.Fatal(e)
@@ -36,7 +37,16 @@ func TestIntegrationPrivacyIdentityAccessRetriesAndClosure(t *testing.T) {
 	if _, e = f.store.PrivacyExport(ctx, f.customer, p.ID, false); e != nil {
 		t.Fatal(e)
 	}
+	response := f.request(t, "GET", "/me/privacy-requests/"+p.ID+"/export", nil, f.customer, nil)
+	wantStatus(t, response, 200)
+	if response.Header().Get("Cache-Control") != "no-store" {
+		t.Fatal("privacy export must not be cached")
+	}
 	if _, e = f.store.Pool.Exec(ctx, `INSERT INTO sessions(user_id,token_hash,expires_at) VALUES($1,decode(repeat('aa',32),'hex'),now()+interval '7 days')`, f.other.ID); e != nil {
+		t.Fatal(e)
+	}
+	correction, e := f.store.RequestPrivacy(ctx, f.other, PrivacyInput{Kind: "correction", Details: "Correct account first name"}, "privacy-correction-test-key")
+	if e != nil {
 		t.Fatal(e)
 	}
 	erase, e := f.store.RequestPrivacy(ctx, f.other, PrivacyInput{Kind: "erasure", Details: "Close account"}, "privacy-erasure-test-key")
@@ -55,4 +65,16 @@ func TestIntegrationPrivacyIdentityAccessRetriesAndClosure(t *testing.T) {
 	if status != "closed" || phone != "closed:"+f.other.ID {
 		t.Fatal("not anonymised")
 	}
+	wantStatus(t, f.request(t, "GET", "/me/privacy-requests", nil, f.other, nil), 401)
+	t.Run("request started before closure", func(t *testing.T) {
+		_, err := f.store.RequestPrivacy(ctx, f.other, in, "privacy-closed-account-test-key")
+		wantProblem(t, err, "account_closed")
+	})
+	t.Run("pending correction", func(t *testing.T) {
+		_, err := f.store.ReviewPrivacy(ctx, f.admin, correction.ID, PrivacyReview{
+			Version: correction.Version, Status: "fulfilled", Outcome: "Reviewed correction", IdentityVerified: true,
+			FirstName: "Corrected", CorrectionFields: []string{"first_name"},
+		})
+		wantProblem(t, err, "account_closed")
+	})
 }

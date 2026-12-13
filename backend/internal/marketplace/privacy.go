@@ -4,12 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/go-chi/chi/v5"
-	"github.com/jackc/pgx/v5"
 	"net/http"
 	"net/mail"
 	"strings"
 	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 )
 
 type PrivacyRequest struct {
@@ -77,8 +78,13 @@ func (s *Store) RequestPrivacy(ctx context.Context, a Actor, in PrivacyInput, ke
 		return PrivacyRequest{}, e
 	}
 	defer tx.Rollback(ctx)
-	if _, e = tx.Exec(ctx, `SELECT id FROM users WHERE id=$1 FOR UPDATE`, a.ID); e != nil {
-		return PrivacyRequest{}, e
+	// An authenticated request may have started before closure revoked its session.
+	var active bool
+	if e = tx.QueryRow(ctx, `SELECT status='active' FROM users WHERE id=$1 FOR UPDATE`, a.ID).Scan(&active); e != nil {
+		return PrivacyRequest{}, missing(e)
+	}
+	if !active {
+		return PrivacyRequest{}, problem(403, "account_closed", "Use the privacy contact route for help with a closed account.")
 	}
 	p, e := scanPrivacy(tx.QueryRow(ctx, `SELECT `+privacyColumns+` FROM privacy_requests WHERE user_id=$1 AND request_key=$2`, a.ID, key))
 	if e == nil {
@@ -209,7 +215,13 @@ func (s *Store) ReviewPrivacy(ctx context.Context, a Actor, id string, in Privac
 			if len(in.FirstName) > 100 || len(in.LastName) > 100 || len(in.Email) > 254 {
 				return p, invalid(map[string]string{"correction": "Correction fields are too long."})
 			}
-			_, e = tx.Exec(ctx, `UPDATE users SET first_name=CASE WHEN 'first_name'=ANY($5::text[]) THEN nullif($2,'') ELSE first_name END,last_name=CASE WHEN 'last_name'=ANY($5::text[]) THEN nullif($3,'') ELSE last_name END,email=CASE WHEN 'email'=ANY($5::text[]) THEN nullif($4,'') ELSE email END,updated_at=now() WHERE id=$1`, p.UserID, in.FirstName, in.LastName, in.Email, in.CorrectionFields)
+			result, err := tx.Exec(ctx, `UPDATE users SET first_name=CASE WHEN 'first_name'=ANY($5::text[]) THEN nullif($2,'') ELSE first_name END,last_name=CASE WHEN 'last_name'=ANY($5::text[]) THEN nullif($3,'') ELSE last_name END,email=CASE WHEN 'email'=ANY($5::text[]) THEN nullif($4,'') ELSE email END,updated_at=now() WHERE id=$1 AND status='active'`, p.UserID, in.FirstName, in.LastName, in.Email, in.CorrectionFields)
+			if err != nil {
+				return p, err
+			}
+			if result.RowsAffected() == 0 {
+				return p, problem(409, "account_closed", "Review the correction through the privacy contact route for this closed account.")
+			}
 		case "erasure":
 			if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('account-closure-review',0))`); e != nil {
 				return p, e

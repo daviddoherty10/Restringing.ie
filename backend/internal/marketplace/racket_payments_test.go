@@ -488,27 +488,55 @@ func TestIntegrationExpiredCheckoutReleasesStockOnce(t *testing.T) {
 	assertGripLedger(t, f, stock.InventoryID, 1, 1)
 }
 
+func TestIntegrationOnlineCheckoutProcessingKeepsStockReserved(t *testing.T) {
+	f, p := paymentFixture(t)
+	o := onlineOrder(t, f)
+	orderPath := "/orders/" + o.ID
+	wantStatus(t, f.request(t, http.MethodPost, orderPath+"/payment-checkout", struct{}{}, f.customer, nil), http.StatusCreated)
+
+	p.session.Status = "complete"
+	cancel := map[string]string{"status": "cancelled"}
+	cancellation := f.request(t, http.MethodPatch, orderPath+"/status", cancel, f.customer, nil)
+	wantStatus(t, cancellation, http.StatusConflict)
+	if !strings.Contains(cancellation.Body.String(), "payment_processing") {
+		t.Fatalf("expected cancellation to wait for Stripe: %s", cancellation.Body.String())
+	}
+	booking := f.booking
+	booking.PaymentMethod = "online"
+	wantStatus(t, f.request(t, http.MethodPost, "/stringers/"+f.shop.ID+"/quotes", booking, f.other, nil), http.StatusConflict)
+}
+
 func TestIntegrationCancelOnlineCheckoutExpiresBeforeReleasingStock(t *testing.T) {
 	f, p := paymentFixture(t)
-	ctx := context.Background()
+	grip, _ := gripFixture(t, f, 1)
+	f.booking.GripProductID = grip.ID
 	o := onlineOrder(t, f)
-	if _, e := f.store.StartOrderPayment(ctx, f.customer, o.ID); e != nil {
-		t.Fatal(e)
-	}
-	p.session.Status = "complete"
-	if _, e := f.store.UpdateStatus(ctx, f.customer, o.ID, "cancelled"); e == nil {
-		t.Fatal("cancelled processing payment")
-	}
-	p.session.Status = "open"
-	if _, e := f.store.UpdateStatus(ctx, f.customer, o.ID, "cancelled"); e != nil {
-		t.Fatal(e)
-	}
+	booking := f.booking
+	booking.PaymentMethod = "online"
+	orderPath := "/orders/" + o.ID
+	quotePath := "/stringers/" + f.shop.ID + "/quotes"
+	wantStatus(t, f.request(t, http.MethodPost, orderPath+"/payment-checkout", struct{}{}, f.customer, nil), http.StatusCreated)
+	cancel := map[string]string{"status": "cancelled"}
+	wantStatus(t, f.request(t, http.MethodPatch, orderPath+"/status", cancel, f.customer, nil), http.StatusOK)
 	if p.session.Status != "expired" {
-		t.Fatal("checkout not expired")
+		t.Fatal("cancellation did not expire the checkout")
 	}
-	wantStatus(t, racketEvent(f, "evt_after_cancellation", "checkout.session.expired", "acct_stringer", "cs_racket"), 200)
-	assertStringLedger(t, f, f.lot.ID, 1, 0)
+
+	nextQuote := f.request(t, http.MethodPost, quotePath, booking, f.other, nil)
+	wantStatus(t, nextQuote, http.StatusCreated)
+	var quote Quote
+	if err := json.Unmarshal(nextQuote.Body.Bytes(), &quote); err != nil {
+		t.Fatal(err)
+	}
+	wantStatus(t, f.request(t, http.MethodPost, "/orders", map[string]string{"quote_id": quote.ID}, f.other,
+		map[string]string{"Idempotency-Key": "after-cancellation-booking-key"}), http.StatusCreated)
+
+	for _, event := range []string{"evt_after_cancellation", "evt_after_cancellation", "evt_duplicate_after_cancellation"} {
+		wantStatus(t, racketEvent(f, event, "checkout.session.expired", "acct_stringer", "cs_racket"), http.StatusOK)
+	}
+	wantStatus(t, f.request(t, http.MethodPost, quotePath, booking, f.customer, nil), http.StatusConflict)
 }
+
 func TestIntegrationStringerCancelsPaidBookingAndStripeRecordsRefund(t *testing.T) {
 	f, p := paymentFixture(t)
 	ctx := context.Background()

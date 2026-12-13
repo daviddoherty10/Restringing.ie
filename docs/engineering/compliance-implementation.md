@@ -70,8 +70,11 @@ unqualified legal conclusions about this platform.
 response deadlines; `/admin/privacy` is the private review queue. The original
 response target is one calendar month. One explained extension can be recorded
 within the original period, to three calendar months from submission. The account
-page is the delivery channel: no SMS/email dispatch is enabled. Monitor the queue
-daily and contact the person through the reviewed support process where necessary.
+page shows decisions while the account is active. Monitor the queue daily. Before
+closing the account, review open access and correction requests and agree on a
+secure contact route with the person. Use it to report the closure outcome and
+explain the scope and basis of retained data. The application sends no automatic
+SMS or email response.
 
 Identity confirmation must be proportionate, without routinely requesting ID copies.
 Released exports are minimized, authenticated JSON snapshots. Review the preview,
@@ -144,8 +147,9 @@ verification without asserting every participant must provide tax or ID document
 
 ## Transparency and complaints (migration 17)
 
-Alphabetical listing order remains explained on search; there is no paid ranking
-or verified-review claim. `/account/complaints` supports private listing/order
+The [search page](../../frontend/src/features/stringers/SearchPage.tsx) explains the
+order applied by [ListStringers](../../backend/internal/marketplace/store.go).
+Subscription status has no effect on ranking. The marketplace makes no verified-review claim. `/account/complaints` supports private listing/order
 reports and one independent internal review. `/report-content` accepts public
 unlawful-content notices without requiring an account: precise location, grounds,
 contact and a good-faith declaration. No attachments, URL fetching or automatic
