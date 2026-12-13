@@ -25,7 +25,8 @@ def get(url):
 
 
 def check_landing(body):
-    if "Your next restring" not in body or 'id="root"' in body:
+    is_landing = 'data-page="coming-soon"' in body or "Your next restring" in body
+    if not is_landing or 'id="root"' in body:
         raise ValueError("Expected the coming-soon page")
 
 

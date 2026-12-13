@@ -12,11 +12,12 @@ CHECKER = Path(__file__).with_name("check-hosted-release.py")
 
 class AvailabilityHandler(BaseHTTPRequestHandler):
     readiness = 200
+    landing_body = b"<h1>Your next restring</h1>"
     request_id = "preview-1/fixture-000001"
 
     def do_GET(self):
         if self.path == "/landing/":
-            status, body = 200, b"<h1>Your next restring</h1>"
+            status, body = 200, self.landing_body
         elif self.path == "/":
             status, body = 200, b'<div id="root"></div>'
         elif self.path == "/api/v1/ready":
@@ -77,3 +78,15 @@ class AvailabilityTest(unittest.TestCase):
         result = self.check()
         self.assertEqual(result.returncode, 0)
         self.assertIn("API readiness OK", result.stdout)
+
+    def test_redesigned_landing_is_recognized(self):
+        AvailabilityHandler.landing_body = b'<body data-page="coming-soon"><h1>Find your local racket stringer.</h1></body>'
+        self.addCleanup(setattr, AvailabilityHandler, "landing_body", b"<h1>Your next restring</h1>")
+        result = self.check()
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("Coming-soon page OK", result.stdout)
+
+        AvailabilityHandler.landing_body = b'<body data-page="coming-soon"><div id="root"></div></body>'
+        result = self.check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Expected the coming-soon page", result.stdout)

@@ -76,6 +76,10 @@ jobs:
             echo 'Availability check accepted a marketplace on the landing route.'
             exit 1
           fi
+          curl --fail --silent --show-error http://127.0.0.1:8082/ | grep -F 'data-page="coming-soon"'
+          curl --fail --silent --show-error http://127.0.0.1:8082/stringing-workbench.webp \
+            -o /tmp/landing-workbench.webp
+          cmp deploy/landing/stringing-workbench.webp /tmp/landing-workbench.webp
           curl --silent --show-error http://127.0.0.1:8082/api/v1/health -o /tmp/landing-api-response
           if grep -q '"status":"ok"' /tmp/landing-api-response; then
             echo 'The landing service unexpectedly exposes the API health route.'
