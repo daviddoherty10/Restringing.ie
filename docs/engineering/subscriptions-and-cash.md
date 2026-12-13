@@ -126,6 +126,20 @@ quantity transformation or custom amount. Invalid prices/outages disable upgrade
 free tools and existing orders remain available. The portal requires an existing
 provider customer. Checkout is restricted to approved businesses.
 
+## VAT display, invoices and renewal
+
+Plan & billing displays the configured monthly EUR price as tax inclusive.
+Stripe Checkout presents the recurring charge before the owner confirms it.
+The app reads Stripe's paid invoice status for entitlement and leaves invoice
+generation and access to Stripe. Owners use the customer portal to view invoices
+and schedule cancellation at the end of the billing period.
+
+Before enabling live billing, confirm the applicable VAT treatment and invoice
+requirements with the operator and accountant. In the Stripe sandbox, compare
+the dashboard and Checkout totals, inspect the generated invoice and customer
+portal access, and verify a successful renewal, a failed renewal and period-end
+cancellation. Record the results against the billing configuration under review.
+
 ## Payment verification and retries
 
 A browser return URL never changes access. The webhook verifies the raw-body HMAC

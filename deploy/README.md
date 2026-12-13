@@ -109,6 +109,27 @@ prove compatibility with the deployed schema.
 On 8 December 2026, the preflight accepted all four AMD64 artifacts for the
 published release pair rehearsed below.
 
+#### Hosted readiness and registry preflight on 13 December 2026
+
+The public landing, preview marketplace and preview readiness endpoint returned
+HTTP 200 over HTTPS. Readiness returned `{"status":"ok"}`. The landing still
+showed “Your next restring. Made easier.” and the preview reported `197947a`.
+The served-release check passed for that revision and reported a mismatch against
+`fba32a0`, the release containing the new landing design.
+
+GHCR published Linux AMD64 web, API, migration and landing images with matching
+revision labels for `fba32a0`. The registry preflight also confirmed the web and
+API images for `197947a`, `6ac0e5d` and `d4b948f`. Confirm the configured image
+digests, schema and recovery point in Coolify before switching. Repeat the
+served-release check after deploying, then verify web and API rollback and
+record recovery time on the host.
+
+Trivy 0.77.0 scanned those exact AMD64 image digests using its 11 December 2026
+advisory snapshot. It reported zero package findings in the web and landing
+images, zero critical or high findings in the API, and 1 critical and 24 high
+findings in the migration image. Refresh the advisory database and scan the
+images for the release that will be deployed.
+
 #### Local rehearsal on 3 December 2026
 
 Codex started release [`3032018`](https://github.com/daviddoherty10/Restringing.ie/commit/30320188ff641bac32aa68b4724e3b1a1df68ba4)
