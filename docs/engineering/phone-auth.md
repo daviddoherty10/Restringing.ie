@@ -156,6 +156,10 @@ selected stock are reloaded from the API after return; a fresh quote is required
 Pending order retries retain their original quote/key instead of creating another
 order. Signing out clears temporary booking drafts.
 
+When the code check is rate-limited, the sign-in button counts down the
+server’s retry interval. It keeps the entered code and lets the customer retry
+if the code is still valid. The resend countdown is separate.
+
 After phone verification, people without a first name are offered account setup.
 They can skip setup and return to browsing. A first name is required before a
 new booking can be placed; a saved booking retry still works. Signed-in users

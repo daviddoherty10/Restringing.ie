@@ -14,7 +14,7 @@ State the turnaround and when it starts, for example: "Within 24 hours of receiv
 
 ## Booking and pricing
 
-The public service/profile and booking-configuration responses advertise the option. Standard turnaround is the default. The customer explicitly chooses express before requesting a quote. `Booking.express` is an optional boolean; omitted/false retains standard booking behaviour. Client-supplied prices or turnaround snapshots are rejected as undocumented request fields.
+The public service/profile and booking-configuration responses advertise the option. Standard turnaround is the default. Choosing express triggers a new server price check for signed-in customers. `Booking.express` is an optional boolean; omitted/false retains standard booking behaviour. Client-supplied prices or turnaround snapshots are rejected as undocumented request fields.
 
 For express, the backend verifies that this business's service for the verified racket sport offers it, then adds an `express` price line using its stored `express_fee_cents`. Existing racket, stock, knot, tension, pre-stretch, own-string, approval and monthly plan checks continue to apply. Express works with customer-supplied strings when both options are offered. It remains one restringing for the monthly allowance and uses the existing cash/payment rules.
 

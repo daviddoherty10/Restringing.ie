@@ -15,6 +15,8 @@
 
 Track hours weekly. If two consecutive weeks fall below four hours, reforecast the launch and consider outsourcing cabinet wiring. Protect testing and handover support time before adding other features.
 
+Use the [locker pilot runbook](locker-pilot-runbook.md) for handover, staffed recovery and trial evidence.
+
 ## Six-month review
 
 | Workstream | Target | Review action |

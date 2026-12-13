@@ -10,7 +10,7 @@ test('monthly allowance and cash receipt confirmation stay separate from fulfilm
   await page.getByRole('button', { name: 'Mark accepted', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Monthly allowance reached' })).toBeVisible()
   await page.getByRole('button', { name: 'Record cash received' }).click()
-  await expect(page.getByText('Confirm you received €25.99 in cash. This records payment; no online charge is made.')).toBeVisible()
+  await expect(page.getByText('Confirm you received €25.99 in cash.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   expect(api.writes.some(w => w.path.endsWith('/cash-receipt'))).toBe(false)
   await page.getByRole('button', { name: 'Record cash received' }).click()

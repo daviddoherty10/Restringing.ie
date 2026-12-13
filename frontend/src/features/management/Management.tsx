@@ -62,8 +62,8 @@ function Workspace({ id, application, profileChanged }: { id: string; applicatio
       <div hidden={tab !== 'billing'}><BillingPanel business={r.data} revision={summaryRevision} onUsage={setCanAccept} /></div>
       {tab === 'orders' && <>
         {canAccept === false && <p className="manage-feedback" role="status">Monthly allowance reached. <button type="button" onClick={() => changeTab('billing')}>View plan</button></p>}
-        <ActivityPanel business={id} revision={summaryRevision} />
         <OrdersPanel business={r.data} canAccept={canAccept} changed={() => setSummaryRevision(n => n + 1)} />
+        <ActivityPanel business={id} revision={summaryRevision} />
         <details className="manage-panel"><summary>Booking totals</summary><Summary id={id} revision={summaryRevision} /></details>
       </>}
       {tab === 'inventory' && <InventoryPanel business={r.data} />}
@@ -108,7 +108,7 @@ export default function Management() {
     window.dispatchEvent(new Event(accountAccessChanged))
   }
   function applied(newID: string) { refreshBusinesses(); select(newID) }
-  return <div className="marketplace">
+  return <div className="marketplace workshop workshop-manage">
     <MarketplaceHeader backHref="/" backLabel="Home" />
     <main id="main-content" tabIndex={-1} className="marketplace-container manage-content">
       <h1>Stringer dashboard</h1>

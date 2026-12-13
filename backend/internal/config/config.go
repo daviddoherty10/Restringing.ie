@@ -12,6 +12,7 @@ import (
 
 type Config struct {
 	RacketPaymentProvider      string
+	RequireOnlinePayment       bool
 	RacketStripeKey            string
 	RacketStripeWebhook        string
 	RacketStripeAccountWebhook string
@@ -41,6 +42,10 @@ type Config struct {
 }
 
 func Load() (Config, error) {
+	onlineFlag := os.Getenv("BOOKING_REQUIRE_ONLINE_PAYMENT")
+	if onlineFlag != "" && onlineFlag != "false" && onlineFlag != "true" {
+		return Config{}, errors.New("BOOKING_REQUIRE_ONLINE_PAYMENT must be true or false")
+	}
 	traderFlag := os.Getenv("TRADER_VERIFICATION_ENFORCEMENT")
 	if traderFlag != "" && traderFlag != "false" && traderFlag != "true" {
 		return Config{}, errors.New("TRADER_VERIFICATION_ENFORCEMENT must be true or false")
@@ -50,9 +55,10 @@ func Load() (Config, error) {
 		return Config{}, errors.New("BOOKING_LEGAL_ENFORCEMENT must be true or false")
 	}
 	cfg := Config{EnforceTrader: traderFlag == "true", EnforceLegal: legalFlag == "true",
-		APIAddr:        os.Getenv("API_ADDR"),
-		DatabaseURL:    os.Getenv("DATABASE_URL"),
-		FrontendOrigin: os.Getenv("FRONTEND_ORIGIN"),
+		RequireOnlinePayment: onlineFlag == "true",
+		APIAddr:              os.Getenv("API_ADDR"),
+		DatabaseURL:          os.Getenv("DATABASE_URL"),
+		FrontendOrigin:       os.Getenv("FRONTEND_ORIGIN"),
 	}
 
 	if cfg.APIAddr == "" {

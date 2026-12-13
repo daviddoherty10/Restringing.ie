@@ -28,6 +28,6 @@
   height: 8rem;
   object-fit: contain;
   background: #fff;
-  border: 1px solid #dbe6d9;
+  border: 1px solid var(--market-line);
   border-radius: .5rem;
 }

@@ -9,6 +9,7 @@ import { useLive } from './use-live'
 import {
   collectionDate,
   dateTime,
+  hasUnrefundedOnlinePayment,
   irishToday,
   localDateTime,
   stages,
@@ -258,6 +259,9 @@ export default function OrderWorkspace({
   const tracking = live.data?.tracking
   const stage = stages.find((s) => s.status === order.status)
   const cancelled = order.status === 'cancelled'
+  const refundFollowUp = cancelled && tracking?.is_customer && !order.payment_review_required && hasUnrefundedOnlinePayment(order)
+  const awaitingReview = order.status === 'placed' && order.payment_review_required
+  const awaitingPayment = !awaitingReview && order.status === 'placed' && order.payment_method === 'online' && order.payment_status === 'unpaid'
   const reached = cancelled
     ? Math.max(
         0,
@@ -294,13 +298,24 @@ export default function OrderWorkspace({
         <h1 id="tracking-title">
           {cancelled
             ? 'Order cancelled'
-            : (stage?.title ?? 'Track your racket')}
+            : awaitingReview ? 'Payment under review'
+              : awaitingPayment ? 'Awaiting online payment' : (stage?.title ?? 'Track your racket')}
         </h1>
-        <p>
+        {refundFollowUp ? (
+          <p>
+            <a className="tracking-support-link" href={`#conversation-${order.id}`}>Message your stringer</a>
+            {' '}about any refund. Your payment status updates when Stripe confirms a refund.
+          </p>
+        ) : order.payment_review_required ? (
+          <p role="status">
+            <a className="tracking-support-link" href={`#conversation-${order.id}`}>Open the order conversation</a>
+            {' '}for help with this payment.
+          </p>
+        ) : <p>
           {cancelled
             ? 'This booking has been cancelled. You can still review its history and contact the stringer below.'
-            : stage?.description}
-        </p>
+            : awaitingPayment ? 'Your stringer can accept this booking once Stripe confirms payment.' : stage?.description}
+        </p>}
         {tracking && (
           <>
             <a
@@ -321,7 +336,7 @@ export default function OrderWorkspace({
                 </p>
               </div>
             )}
-            {!cancelled && order.status !== 'completed' && (
+            {!cancelled && !awaitingPayment && !awaitingReview && order.status !== 'completed' && (
               <div className="tracking-estimate">
                 <span>
                   {order.status === 'ready'
@@ -361,35 +376,6 @@ export default function OrderWorkspace({
             </time>
           </div>
         )}
-      </section>
-      <section className="tracking-card" aria-label="Order progress">
-        <ol className="tracking-stages">
-          {stages.map((s, i) => {
-            const done = i < reached || order.status === 'completed',
-              current = !cancelled && s.status === order.status
-            const event = order.events?.find((e) => e.to_status === s.status)
-            return (
-              <li
-                key={s.status}
-                className={`${done ? 'stage-done ' : ''}${current ? 'stage-current' : ''}`}
-                aria-current={current ? 'step' : undefined}
-              >
-                <span className="stage-marker" aria-hidden="true">
-                  {done ? '✓' : String(i + 1).padStart(2, '0')}
-                </span>
-                <div>
-                  <strong>{s.title}</strong>
-                  {event && (
-                    <time dateTime={event.created_at}>
-                      {dateTime(event.created_at)}
-                    </time>
-                  )}
-                  {cancelled && i > reached && <small>Not reached</small>}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
       </section>
       {live.error && (
         <div className="tracking-card" role="alert">
@@ -437,8 +423,9 @@ export default function OrderWorkspace({
               </p>
             ) : (
               <p>
-                Agree collection arrangements with your stringer in the
-                conversation below.
+                <a className="tracking-support-link" href={`#conversation-${order.id}`}>
+                  Ask about collection
+                </a>
               </p>
             )}
             {feedback && <p role="status">{feedback}</p>}
@@ -500,8 +487,43 @@ export default function OrderWorkspace({
           </section>
         </div>
       )}
+      <section className="tracking-card" aria-label="Order progress">
+        <ol className="tracking-stages">
+          {stages.map((s, i) => {
+            const done = i < reached || order.status === 'completed',
+              current = !cancelled && s.status === order.status
+            const event = order.events?.find((e) => e.to_status === s.status)
+            return (
+              <li
+                key={s.status}
+                className={`${done ? 'stage-done ' : ''}${current ? 'stage-current' : ''}`}
+                aria-current={current ? 'step' : undefined}
+              >
+                <span className="stage-marker" aria-hidden="true">
+                  {done ? '✓' : String(i + 1).padStart(2, '0')}
+                </span>
+                <div>
+                  <strong>{s.title}</strong>
+                  {event && (
+                    <time dateTime={event.created_at}>
+                      {dateTime(event.created_at)}
+                    </time>
+                  )}
+                  {cancelled && i > reached && <small>Not reached</small>}
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
       {order.status === 'completed' && tracking?.is_customer && <OrderReview key={`review:${order.id}`} order={order.id} />}
       <Conversation key={order.id} orderID={order.id} />
+      {tracking?.is_customer && (
+        <p className="tracking-card">
+          Need Restringing.ie to step in?{' '}
+          <a className="tracking-support-link" href={`/account/complaints?order=${encodeURIComponent(order.id)}`}>Report an order issue</a>
+        </p>
+      )}
     </div>
   )
 }

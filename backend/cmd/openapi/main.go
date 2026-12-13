@@ -349,6 +349,7 @@ func main() {
 		definitions[name].(schema)["properties"].(schema)["note"].(schema)["maxLength"] = 1000
 	}
 	definitions["CollectionRequest"].(schema)["properties"].(schema)["date"].(schema)["format"] = "date"
+	definitions["BookingConfirmation"].(schema)["properties"].(schema)["online_payment_recorded_at"].(schema)["description"] = "When the server first recorded a verified Stripe payment or refund for this booking."
 	definitions["LotInput"].(schema)["properties"].(schema)["kind"].(schema)["enum"] = []string{"set", "reel", "half_racket"}
 	for field, limit := range map[string]int{"brand": 100, "model": 120, "colour": 80, "description": 1000} {
 		definitions["GripInput"].(schema)["properties"].(schema)[field].(schema)["maxLength"] = limit
@@ -511,7 +512,7 @@ func main() {
 	add("post", "/stringers/{stringerID}/quotes", "createQuote", "Validate and persist a 10-minute server quotation; no stock hold yet", "Booking", "Quote", true)
 	add("get", "/stringers/{stringerID}/checkout-disclosure", "checkoutDisclosure", "Reviewed checkout disclosure; inactive until explicitly enabled", "", "CheckoutDisclosure", false)
 	add("post", "/admin/stringers/{stringerID}/legal-versions", "publishLegalVersion", "Publish supplied, reviewed contractual wording", "LegalDocument", "CheckoutDisclosure", true)
-	add("get", "/orders/{orderID}/confirmation", "bookingConfirmation", "Immutable, access-controlled booking and contractual snapshot", "", "BookingConfirmation", true)
+	add("get", "/orders/{orderID}/confirmation", "bookingConfirmation", "Access-controlled booking and contractual snapshot, available after verified payment for online orders", "", "BookingConfirmation", true)
 	add("post", "/orders", "createOrder", "Reprice quote and atomically reserve stock; payment remains unpaid", "OrderCreate", "Order", true)
 	orderFilters := append(append([]schema{}, pagination...), query("status", false, schema{"type": "string", "enum": []string{"placed", "accepted", "received", "in_progress", "ready", "completed", "cancelled"}}))
 	add("get", "/admin/compliance-history/{resourceID}", "complianceHistory", "Administrator append-only decision history; fixed pages of 50", "", "ComplianceHistory", true, query("kind", true, schema{"type": "string", "enum": []string{"privacy_request", "trader", "case"}}), query("page", false, schema{"type": "integer", "minimum": 1, "maximum": 10000}))

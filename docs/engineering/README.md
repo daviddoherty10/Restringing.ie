@@ -6,7 +6,7 @@ Start with the [backend guide](backend-marketplace.md) for local development, ar
 | --- | --- |
 | Player booking | [Guided setup](guided-string-finder.md), [hybrids](hybrid-setups.md), [grips](grip-addons.md), [express turnaround](express-turnaround.md) |
 | Order fulfilment | [Stringer dashboard](stringer-dashboard.md), [order tracking](order-tracking.md), [verified booking reviews](booking-reviews.md) |
-| Payments | [Racket payments](racket-payments.md), [business subscriptions and booking allowance](subscriptions-and-cash.md) |
+| Payments | [Racket payments](racket-payments.md), [business subscriptions and booking allowance](subscriptions-and-cash.md), [launch fee cutover and reconciliation](launch-fee-cutover.md) |
 | Accounts and business tools | [Phone sign-in](phone-auth.md), [SMS, staff access and images](notifications-team-and-images.md) |
 | Platform administration | [Catalogue](admin-catalogue.md), [compliance workflows](compliance-implementation.md) |
 

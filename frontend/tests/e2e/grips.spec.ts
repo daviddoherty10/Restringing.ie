@@ -142,10 +142,8 @@ test('optional grips paginate without losing selection and the quoted fee includ
   await expect(
     page.getByRole('radio', { name: 'No new grip', exact: true }),
   ).toBeChecked()
-  await page
-    .getByRole('button', { name: 'Request quote', exact: false })
-    .click()
-  expect(f.quotes[0].configuration.grip_product_id).toBeUndefined()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
+  expect(f.quotes.at(-1)!.configuration.grip_product_id).toBeUndefined()
   await page
     .locator('.grip-picker')
     .getByRole('button', { name: /Preview Grip 01/ })
@@ -163,9 +161,7 @@ test('optional grips paginate without losing selection and the quoted fee includ
   await expect(page.locator('.grip-picker .selected-string')).toContainText(
     'Preview Grip 01',
   )
-  await page
-    .getByRole('button', { name: 'Request quote', exact: false })
-    .click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   await expect(page.locator('.booking-grip-quoted')).toContainText(
     'Preview Grip 01',
   )
@@ -174,7 +170,7 @@ test('optional grips paginate without losing selection and the quoted fee includ
       .locator('.booking-reviewed .booking-summary-line')
       .filter({ hasText: 'Grip including fitting' }),
   ).toContainText('€5.99')
-  expect(f.quotes[1].total_cents).toBe(3298)
+  expect(f.quotes.at(-1)!.total_cents).toBe(3298)
   await page
     .getByRole('button', { name: 'Confirm booking', exact: true })
     .click()
@@ -192,9 +188,7 @@ test('zero-price grips stay selectable and sold-out saved choices require a new 
     .locator('.grip-picker')
     .getByRole('button', { name: /Preview Grip 02/ })
     .click()
-  await page
-    .getByRole('button', { name: 'Request quote', exact: false })
-    .click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   await expect(
     page
       .locator('.booking-reviewed .booking-summary-line')
@@ -206,12 +200,12 @@ test('zero-price grips stay selectable and sold-out saved choices require a new 
     'selected grip is no longer available',
   )
   await expect(
-    page.getByRole('button', { name: 'Request quote', exact: false }),
-  ).toBeDisabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toHaveCount(0)
   await page.getByRole('radio', { name: 'No new grip', exact: true }).check()
   await expect(
-    page.getByRole('button', { name: 'Request quote', exact: false }),
-  ).toBeEnabled()
+    page.getByRole('heading', { name: 'Price breakdown', exact: true }),
+  ).toBeVisible()
 })
 test('switching businesses while a grip editor loads cannot reveal the previous business stock', async ({
   page,

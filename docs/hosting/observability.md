@@ -6,6 +6,14 @@ There is no need to run a separate monitoring stack on the application VPS yet.
 
 ## External uptime alerts
 
+The **Hosted availability** GitHub Actions workflow checks these routes every
+10 minutes after merging to the default branch. Each run reports the result for
+all three routes. Run it on demand from the Actions tab. Scheduled runs can be
+delayed and GitHub notifications depend on the workflow actor's settings.
+Use a dedicated uptime monitor for the launch alert and recovery rehearsal.
+[GitHub schedule limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+· [GitHub notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)
+
 Use a hosted monitor outside the Hetzner VPS, for example
 [Better Stack](https://betterstack.com/docs/uptime/monitoring-start/).
 Create these HTTP monitors after deploying the readiness endpoint:
@@ -27,6 +35,22 @@ in the provider's secret settings, never in the URL.
 creates payments or exposes database errors. Keep liveness separate from
 readiness: restarting the API repeatedly will not fix a database outage.
 Readiness checks connectivity, not migration completeness or the booking flow.
+
+### Rehearse availability check failure and recovery
+
+Run the same CLI used by the scheduled workflow against a local test server:
+
+```sh
+python3 -B -m unittest discover -s scripts -p test_check_hosted_release.py
+```
+
+With both web pages healthy, the test returns HTTP 503 from the readiness route
+and verifies the check exits with status 1. When readiness returns HTTP 200
+and `{"status":"ok"}`, the check exits with status 0. Deployment CI also runs
+this rehearsal. No hosted endpoints or alert recipients are involved.
+
+If an HTTP error includes a valid `X-Request-ID`, the check prints it alongside
+the failing route. Search for that ID in the API logs to find the request.
 
 ## Coolify metrics and notifications
 
@@ -66,6 +90,29 @@ web container and proxy routing. If the API is healthy but login or billing fail
 check `/api/v1/auth/config`, Twilio delivery failures and Stripe webhook delivery
 history. An unavailable provider is not proof that the whole app needs a restart.
 
+## Hand off a customer support case
+
+During the launch trial, have the named responder check **Admin → Complaints**
+at the agreed times and hand off open cases to the backup before going off duty.
+Use the case reference to find the order and workshop. If a customer calls again,
+look up the existing case so the next responder can use the same record.
+
+Set the case to **In review** and explain who will follow up and when the
+customer should expect another update. For example, “We’re checking the
+collection details with the workshop and will update this case by 6 pm.”
+The customer and workshop owner can see the outcome. Keep private contact
+details out of the outcome and use the case audit history to review earlier
+decisions. If the app says the case changed, refresh it, read the latest
+update, and decide whether the proposed response still applies.
+
+Verify the recorded resolution and tell the customer and workshop owner where
+to read their case update. In the [local rehearsal][case-test], an administrator opened a
+review, a second tab tried to dismiss the older version, and a refreshed tab
+resolved it. The stale edit left the review intact, and each accepted update
+generated one in-app notification for the customer and one for the workshop owner.
+
+[case-test]: ../../backend/internal/marketplace/complaints_test.go
+
 ## Browser errors with PostHog
 
 The PostHog project is Restringing.ie, ID 353943, in EU Cloud.
@@ -74,11 +121,13 @@ render errors using [PostHog Error Tracking](https://posthog.com/docs/error-trac
 Product autocapture, replay, pageviews, console capture, surveys, feature-flag
 fetching, persistence and user identification are disabled. Only `$exception`
 events pass the payload filter. Each page load gets a random identifier; the
-filter drops error messages and browser/user properties, retaining the release
-and same-origin `/assets/*.js` stack locations with query strings removed.
+filter drops error messages and browser/user properties, retaining the build
+commit as `app_release` and same-origin `/assets/*.js` stack locations with query strings removed.
 Location enrichment is disabled in the payload. The vendor still receives network
 requests; this is data minimization, not a claim of zero personal-data processing.
-Redacted messages/types reduce debugging detail; use stack locations and releases.
+To find events from a build, query `$exception` events in PostHog using
+`properties.app_release` and the commit shown in the served page’s release
+marker. The query also works when PostHog has no source maps for that build.
 
 The project token and host are configured in the ignored `frontend/.env.local`
 for local verification. A missing configuration is a production no-op and emits
@@ -123,16 +172,108 @@ entry with its response request ID, and send test notifications. Rehearse databa
 outages only in an isolated test environment. Backup completion alerts are not a
 substitute for a restore test.
 
+### Database outage and recovery rehearsal
+
+In a disposable Compose project, check `/api/v1/ready` through the web service,
+stop only the `db` service, and check both endpoints again. Expect `/health` to
+return HTTP 200 and `/ready` to return HTTP 503 with `not_ready`. Match the
+`X-Request-ID` response header to the `http_request` error in the API logs.
+Start `db` and confirm readiness returns to HTTP 200 while the same API container
+continues running.
+
+On 3 December 2026, Codex ran this rehearsal on PostgreSQL 17 in an isolated
+Docker stack. Both statuses matched, the response request ID matched the API
+error, and the synthetic query value was absent from both API and web logs.
+Readiness returned to HTTP 200 about two seconds of restarting PostgreSQL, with
+no API restart. Hosted alert delivery still needs a separate test.
+
+### Hosted preview edge check on 11 December 2026
+
+Codex checked the documented preview homepage and readiness endpoint from outside
+Coolify, without a session. The marketplace reported build `197947a`. These
+results apply to that hosted build. Repeat the check against the intended release.
+
+| Check | Result |
+| --- | --- |
+| HTTP redirect | The preview homepage returned HTTP 307 to the same URL over HTTPS. |
+| TLS certificate | Verification passed for `preview.restringing.ie`. The Let's Encrypt certificate expires on 14 February 2027 at 22:42 UTC. |
+| Homepage headers | The HTTPS response included Content Security Policy with framing denied, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a permissions policy disabling camera, microphone and geolocation. |
+| Readiness | `/api/v1/ready` returned HTTP 200 with `{"status":"ok"}`, `Cache-Control: no-store` and a request ID. |
+
+Both HTTPS routes returned HTTP 200 without edge authentication. Confirm whether
+the preview should be public and verify the intended gate before rehearsing with
+real data. Neither response included HSTS. Review and verify HSTS at the TLS
+terminator. The public check could not verify the API image digest, trusted proxy
+settings, signed-in API errors or downloads, provider modes or image scan results.
+
+### Local release image checks on 11 December 2026
+
+Codex built and exercised the baseline release `7679945` and the updated
+candidate in isolated Linux ARM64 Compose stacks with providers disabled. The
+release marker and readiness passed after migration. The unauthenticated account endpoint returned HTTP 401,
+the landing service returned HTTP 404 for the API route, and the API returned
+`Cache-Control: no-store`. PostgreSQL, the API and the migration runner had no
+published host ports.
+
+Trivy 0.77.0 scanned local Linux ARM64 images with the vulnerability database
+dated 11 December 2026. Counts are package findings at the scanner's severity.
+
+| Image | Baseline critical / high | Updated critical / high |
+| --- | ---: | ---: |
+| API | 0 / 0 | 0 / 0 |
+| Migration runner | 3 / 36 | 1 / 24 |
+| Web | 8 / 91 | 0 / 0 |
+| Landing | 8 / 91 | 0 / 0 |
+| PostgreSQL 17 base | 2 / 102 | Pending refreshed image |
+
+Both Nginx configurations passed syntax validation in the rebuilt images using
+`nginx:1.30.9-alpine-slim` with BusyBox and zlib package updates. Trivy reported
+zero findings in both rebuilt images.
+
+Goose 3.30.2 replaces the migration runner's affected pgx version. The rebuilt
+runner applied all 28 migrations, rolled back to version zero, and reapplied all
+28 on disposable PostgreSQL 17. The source-built and prebuilt Compose checks
+verify that an optional migration URL reaches only the migration runner and
+that existing deployments fall back to the application URL when it is empty.
+
+Review the remaining OS and database findings, then scan the actual published
+digests for the deployment architecture. Confirm the runtime and migration roles
+and their grants on staging. Local scan evidence does not establish the hosted
+image versions or the reachability of each reported package finding.
+
+### PostHog and SMS verification
+
 PostHog's project is configured and a sanitized local browser event was accepted
 by EU ingestion and grouped into a
 [synthetic verification issue](https://eu.posthog.com/project/353943/error-tracking/01a1e913-b85e-7990-8dbb-036a96f3274b).
 Browser verification also checked captured stack locations,
 omission of synthetic private values, no analytics events and no persistence.
-The public preview is not instrumented until its new image is built and deployed.
-External monitors, notification delivery and Sentinel remain operator setup
-steps; repository changes alone do not activate them. The preview uses a pinned
-image tag: after merging and image publishing, explicitly select the new commit's
-AMD64 tag and redeploy through Coolify.
+On 5 December 2026, the public PostHog project settings were added to GitHub
+Actions and the [published AMD64 release](https://github.com/daviddoherty10/Restringing.ie/actions/runs/47520559634)
+was deployed to preview. The release checker confirmed the served commit and
+API readiness. The hosted JavaScript contains the EU ingestion endpoint and
+the error payload filter. The SDK filtered the first test exception from the
+headless browser.
+
+Codex also ran a hosted rehearsal against
+[`197947a`](https://github.com/daviddoherty10/Restringing.ie/commit/197947ac5ce472073545b45a774dcf3a345627cc).
+A signed-out Chrome tab generated one synthetic error. The SDK's
+[bot-filter override](https://posthog.com/docs/references/posthog-js/types/PostHogConfig)
+was applied only in that test tab, because automated Chrome was filtered by
+default. PostHog accepted the event and the exact event UUID matched the
+[stored synthetic issue](https://eu.posthog.com/project/353943/error-tracking/01a24b38-c0bf-79d2-ac93-b1f689028e0f).
+The stored message was redacted and the stack retained the hosted asset
+location without the synthetic query string.
+
+The outgoing event included the served commit, but PostHog's stored event had
+no release value and filtering by that commit did not find the issue. Use the
+issue link or its asset path to identify this rehearsal. The SDK's remote
+configuration request returned HTTP 401 during the test. Exception ingestion
+returned HTTP 200.
+
+For future releases, publish all four AMD64 images, set the exact commit's
+AMD64 tag in Coolify, redeploy and check the served release. External uptime
+monitoring, alert delivery and Sentinel remain separate setup steps.
 
 ## SMS delivery checks
 

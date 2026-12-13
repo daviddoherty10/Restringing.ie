@@ -18,6 +18,35 @@ test('owner manages incoming orders and private fulfilment details', async ({ pa
   await page.getByLabel('Order status').selectOption('placed')
   await expect(page.getByText('No orders match this filter.')).toBeVisible()
 })
+
+test('phone orders give long racket names their own row and show one confirmation at a time', async ({ page }) => {
+  const { order } = await dashboardAPI(page)
+  order.status = 'accepted'
+  order.configuration.racket_snapshot = 'Wilson Blade 98 16×19 V9 · Alex’s tournament racket'
+  order.configuration.express = true
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/manage')
+  const panel = page.getByRole('region', { name: 'Incoming orders' })
+  const title = panel.getByRole('heading', { name: order.configuration.racket_snapshot })
+  const badge = panel.getByText('Cash due', { exact: true })
+  await expect(title).toBeVisible()
+  const titleBox = (await title.boundingBox())!
+  const badgeBox = (await badge.boundingBox())!
+  expect(badgeBox.y).toBeGreaterThan(titleBox.y + titleBox.height)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+
+  await panel.getByRole('button', { name: 'Record cash received', exact: true }).click()
+  await expect(panel.getByRole('button', { name: 'Confirm cash received' })).toBeVisible()
+  await panel.getByRole('button', { name: 'Cancel order', exact: true }).click()
+  await expect(panel.getByRole('button', { name: 'Confirm cash received' })).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: 'Confirm cancellation' })).toBeVisible()
+  await panel.getByLabel('Order status').selectOption('placed')
+  await expect(panel.getByText('No orders match this filter.')).toBeVisible()
+  await panel.getByLabel('Order status').selectOption('')
+  await expect(title).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Confirm cancellation' })).toHaveCount(0)
+})
+
 test('inventory pagination, exact offering price and stock unit conversion', async ({ page }) => {
   const api = await dashboardAPI(page)
   await page.goto('/manage')

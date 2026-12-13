@@ -42,8 +42,9 @@ later terms changes; changed acknowledgements conflict. A failure rolls back the
 order, confirmation, stock allocations, usage effects and notifications together.
 
 `GET /orders/{id}/confirmation` is access-controlled by the existing order
-boundary; `/orders/{id}/confirmation` in React supports a downloadable JSON copy.
-It includes the immutable final order, price breakdown, cash payment method,
+boundary. The confirmation page presents the saved setup, price and booking
+terms, with **Print or save as PDF** and a downloadable JSON copy.
+The JSON includes the immutable final order, price breakdown, payment method,
 disclosures, server acknowledgement timestamp and earliest work date. This is
 not a receipt that cash was received. A download facility is not a claim that a
 legally sufficient durable-medium delivery process has been completed: approve
@@ -93,6 +94,32 @@ privacy requests/exports and purge them after their accountability period. Logs 
 exclude bodies and credentials. Backup expiry and restore-time reapplication of
 closures/deletions must follow the reviewed schedule. A retention date here is a
 review task, not an automated purge or permission to retain indefinitely.
+
+### Local privacy request rehearsal
+
+Use the [local demo](../demo/preview-data.md) with fictional accounts. Keep the
+customer and administrator sessions in separate browser profiles.
+
+1. As the customer, open **Account privacy requests** from the Privacy notice.
+   Submit an access request and check that it shows a response deadline.
+2. As the administrator, open **Admin → Privacy**. Review the request and its
+   minimized export. In the demo, record the fictional identity and export
+   checks, then record a fulfilled decision with the reason.
+3. Reload the customer request page. Check for the decision and download the
+   JSON export. Verify that a different signed-in account cannot download it.
+
+Codex ran this workflow in desktop and mobile Chrome against the real API and
+an isolated PostgreSQL database on
+[`6ef9ffc`](https://github.com/daviddoherty10/Restringing.ie/commit/6ef9ffc65d908e44ecaa887e707212795f7c7489).
+Submitting again with the same retry key returned the original request. The
+requester could download the export after approval, and another signed-in
+account could neither open the admin queue nor download the export. The
+administrator could see the decision in the private history. Each successful
+request had audit entries for submission, export preview, approval and download.
+The [PostgreSQL integration test](../../backend/internal/marketplace/privacy_test.go)
+also passed the identity-check and account closure cases.
+
+Assign a responder and confirm queue monitoring before opening to the public.
 
 ## Trader verification (migration 16)
 

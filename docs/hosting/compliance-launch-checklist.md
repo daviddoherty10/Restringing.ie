@@ -5,7 +5,8 @@ This is a working engineering checklist, not proof of compliance. The site's leg
 ## Before accepting public bookings
 
 - [ ] Confirm legal operator name, registered address, business registration, VAT position, and support/privacy contact details.
-- [ ] Confirm whether each restringing contract is between customer and independent stringer or with Restringing.ie. Make the actual contracting trader's identity, geographic address and contact details available before booking.
+- [x] Record the intended launch model. The named stringing business contracts with the customer for the restring. Restringing.ie provides the booking platform and helps resolve reported complaints.
+- [ ] Have an Irish adviser review how responsibilities are shared between the stringer, Restringing.ie and, for locker orders, the venue. Verify that checkout and the saved confirmation identify the contracting trader and provide their geographic address and contact route. [CCPC guidance for marketplaces](https://www.ccpc.ie/information-for-businesses/selling-goods-and-services/selling-services#what-information-must-online-marketplaces-provide-to-consumers)
 - [ ] Have Irish legal advice confirm cancellation/withdrawal information, when performance may begin within the withdrawal period, and the appropriate separate express request and acknowledgement flow. Distinguish statutory remedies for defective services.
 - [ ] Implement versioned checkout disclosures and **server-side** acceptance/early-performance records; do not rely on UI-only checkboxes. Store confirmations with orders and send durable confirmations.
 - [ ] Review and publish final privacy notice, terms, cancellation policy and cookie notice, replacing all draft warnings.
@@ -17,9 +18,12 @@ This is a working engineering checklist, not proof of compliance. The site's leg
 - [ ] Document Stripe subscription billing, VAT display and invoicing, renewals and cancellation.
 - [ ] Review non-essential cookies/scripts before enabling analytics, and implement consent if applicable.
 - [ ] Conduct accessibility and security checks before deployment.
+  - [x] Check the hosted preview HTTPS redirect, certificate, response headers, readiness and served web revision. [11 December 2026 edge evidence](observability.md#hosted-preview-edge-check-on-11-december-2026)
+  - [x] Build, smoke-test and scan local ARM64 images. [11 December 2026 image findings](observability.md#local-release-image-checks-on-11-december-2026)
+  - [ ] Repeat against the intended release and verify the edge access decision, HSTS, trusted proxy configuration, authenticated responses and published image scan.
 
 ## Engineering notes
-Current customer bookings are cash-only; Stripe is used for stringer subscriptions. Do not describe customer bookings as prepaid. A public legal page linking to an incomplete draft is not a substitute for a completed privacy notice. Do not publish the draft as an operative legal agreement.
+The current booking flow supports onsite payments and optional online payment through a stringer’s Stripe account. See [racket payments](../engineering/racket-payments.md) for how payment is recorded and the [public launch to-do list](public-launch-checklist.md) for the planned checkout changes. A public legal page linking to an incomplete draft is not a substitute for a completed privacy notice. Do not publish the draft as an operative legal agreement.
 
 The integration includes server-side checkout records, reviewed privacy requests,
 private trader verification, complaints/reviews and actual cash facts (migrations

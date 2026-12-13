@@ -11,7 +11,7 @@ test('error telemetry drops analytics and strips personal data while preserving 
   const input = { event: '$exception', properties: {
     token: 'public-project-token', $lib: 'web', $lib_version: 'test',
     distinct_id: 'private-phone', $current_url: origin + '/orders/private-order?token=private-token',
-    $exception_message: 'private-message', $set: { email: 'private-email' },
+    app_release: 'private-release', $exception_message: 'private-message', $set: { email: 'private-email' },
     $exception_list: [{ type: 'private-type', value: 'private-message', stacktrace: { frames: [
       { filename: origin + '/assets/index-12345678.js?secret=private-query#private-hash', lineno: 12, colno: 3, function: 'private-function', vars: { token: 'private-token' } },
       { filename: 'https://external.invalid/private-path.js', lineno: 1 },
@@ -22,7 +22,7 @@ test('error telemetry drops analytics and strips personal data while preserving 
   const result = sanitize(input)
   assert.equal(result.properties.distinct_id, anonymousID)
   assert.equal(result.properties.token, 'public-project-token')
-  assert.equal(result.properties.$exception_release, 'test-release')
+  assert.equal(result.properties.app_release, 'test-release')
   assert.equal(result.properties.$process_person_profile, false)
   assert.equal(result.properties.$exception_list[0].stacktrace.frames[0].filename, origin + '/assets/index-12345678.js')
   assert.equal(result.properties.$exception_list[0].stacktrace.frames[0].lineno, 12)

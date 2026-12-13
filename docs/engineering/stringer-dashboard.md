@@ -91,6 +91,46 @@ backend approval gate blocks public listing/new bookings as applicable. Pausing
 new bookings does not cancel existing orders. Application reasons are recorded in
 the existing approval audit table; stock changes use the existing stock ledger.
 
+## Onboard a launch stringer
+
+1. Ask the owner to register through **For stringers → Register your business**.
+   In **Stringer dashboard → Settings → Profile**, submit **Business verification**
+   with the contact details customers should see.
+2. In **Admin → Verification**, review the identity and contact details. When
+   they are verified, record the application decision in **Admin → Overview**.
+   Open the public profile and check that it shows the intended contact details.
+3. In **Services** and **Inventory**, set up the offered sports, labour, strings,
+   prices and tracked stock. Confirm the turnaround and the actual drop-off
+   and collection instructions with the owner.
+4. In **Settings → Payments**, complete Stripe setup, refresh its status and
+   enable online payments. In **Settings → Profile**, enable new bookings.
+   Confirm that the public profile now shows **Book a restring**.
+5. Place and pay for a sandbox test booking, then work it through collection.
+   Check the price, saved confirmation and stock movement. Record the business
+   and test order references for the launch review.
+
+The [local onboarding rehearsal](../../backend/internal/marketplace/stringer_onboarding_test.go)
+covers verification, approval, a listing that stays closed until bookings and
+payments are enabled, and a completed booking with tracked stock. It uses
+fictional businesses and simulated Stripe events.
+
+## Pause new bookings
+
+Use **Stringer dashboard → Settings → Profile**. Clear **Accept new bookings
+when approved** and select **Save business profile**. An administrator can open
+the business dashboard directly using its business link. For a marketplace-wide
+pause during launch, repeat this for each business accepting bookings and record
+which ones you changed.
+
+Check that each listing still opens, its booking button is gone, and a saved
+booking link shows **Bookings paused**. Confirm that customers can still track
+existing orders and finish payment on orders already created. The workshop can
+continue accepting and processing existing orders.
+
+When the incident is resolved, re-enable new bookings only for the businesses
+you paused. Check that the booking button returns and that a customer can get a
+new price. If online payments are required, Stripe must also be ready.
+
 ## Management API
 
 All paths are relative to `/api/v1` and require the existing verified session:

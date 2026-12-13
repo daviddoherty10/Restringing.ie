@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/daviddoherty10/Restringing.ie/backend/internal/preview"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func main() {
@@ -22,22 +23,29 @@ func main() {
 }
 func run(args []string, out, errOut io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: preview seed|status|session|validate [-database-url URL] [-role customer|stringer|staff|admin] [-browser]")
+		return errors.New("usage: preview seed|status|session|validate|confirmation-email [-database-url URL] [-role customer|stringer|staff|admin] [-browser] [-order UUID]")
 	}
 	action := args[0]
-	if action != "seed" && action != "status" && action != "session" && action != "validate" {
-		return errors.New("choose seed, status, session or validate")
+	if action != "seed" && action != "status" && action != "session" && action != "validate" && action != "confirmation-email" {
+		return errors.New("choose seed, status, session, validate or confirmation-email")
 	}
 	flags := flag.NewFlagSet("preview "+action, flag.ContinueOnError)
 	flags.SetOutput(errOut)
 	target := flags.String("database-url", preview.DefaultURL, "dedicated local preview database URL; DATABASE_URL is deliberately ignored")
 	role := flags.String("role", "customer", "fixture account for session command: customer, stringer, staff or admin")
+	order := flags.String("order", "", "fictional customer order UUID for confirmation-email")
 	browser := flags.Bool("browser", false, "print a local browser-console command instead of session JSON")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
 	if flags.NArg() != 0 {
 		return errors.New("unexpected positional arguments")
+	}
+	if action == "confirmation-email" {
+		var id pgtype.UUID
+		if err := id.Scan(*order); err != nil || !id.Valid {
+			return errors.New("confirmation-email requires -order with a booking UUID")
+		}
 	}
 	if err := preview.ValidateTarget(*target); err != nil {
 		return err
@@ -56,6 +64,8 @@ func run(args []string, out, errOut io.Writer) error {
 	encoder := json.NewEncoder(out)
 	encoder.SetIndent("", "  ")
 	switch action {
+	case "confirmation-email":
+		return preview.ConfirmationEmail(ctx, pool, *order, out)
 	case "seed":
 		s, err := preview.Seed(ctx, pool)
 		if err != nil {

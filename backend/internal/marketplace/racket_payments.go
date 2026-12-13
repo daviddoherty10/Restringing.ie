@@ -28,6 +28,7 @@ type PaymentSettingsInput struct {
 }
 type PaymentOptions struct {
 	PaymentSettingsInput
+	OnlineRequired   bool `json:"online_required,omitempty"`
 	OnlineAvailable  bool `json:"online_available"`
 	OnlineConfigured bool `json:"online_configured"`
 	OnlineReady      bool `json:"online_ready"`
@@ -36,14 +37,25 @@ type PaymentOptions struct {
 func paymentUnavailable() error {
 	return problem(503, "payment_unavailable", "Online payments are unavailable. Please retry or contact your stringer.")
 }
+func (s *Store) paymentAccountReady(ready bool, live *bool) bool {
+	return ready && s.Payments != nil && live != nil && *live == s.Payments.Live
+}
 func (s *Store) paymentOptions(ctx context.Context, db DB, id string) (PaymentOptions, error) {
 	var out PaymentOptions
 	var live *bool
-	e := db.QueryRow(ctx, `SELECT COALESCE(p.onsite_cash,true),COALESCE(p.onsite_card,false),COALESCE(p.online_enabled,false),COALESCE(p.account_ready,false),p.account_live FROM stringers s LEFT JOIN stringer_payment_settings p ON p.stringer_id=s.id WHERE s.id=$1`, id).Scan(&out.OnsiteCash, &out.OnsiteCard, &out.OnlineEnabled, &out.OnlineReady, &live)
+	e := db.QueryRow(ctx, `SELECT COALESCE(p.onsite_cash,true),COALESCE(p.onsite_card,false),COALESCE(p.online_enabled,false),COALESCE(p.account_ready AND p.account_id IS NOT NULL,false),p.account_live FROM stringers s LEFT JOIN stringer_payment_settings p ON p.stringer_id=s.id WHERE s.id=$1`, id).Scan(&out.OnsiteCash, &out.OnsiteCard, &out.OnlineEnabled, &out.OnlineReady, &live)
 	out.OnlineConfigured = s.Payments != nil
-	out.OnlineReady = out.OnlineReady && s.Payments != nil && live != nil && *live == s.Payments.Live
+	out.OnlineRequired = s.RequireOnlinePayment
+	out.OnlineReady = s.paymentAccountReady(out.OnlineReady, live)
 	out.OnlineAvailable = out.OnlineEnabled && out.OnlineReady
 	return out, missing(e)
+}
+func (s *Store) bookingPaymentOptions(ctx context.Context, db DB, id string) (PaymentOptions, error) {
+	out, err := s.paymentOptions(ctx, db, id)
+	if s.RequireOnlinePayment {
+		out.OnsiteCash, out.OnsiteCard = false, false
+	}
+	return out, err
 }
 func (s *Store) PaymentSettings(ctx context.Context, a Actor, id string) (PaymentOptions, error) {
 	if e := authorize(ctx, s.Pool, a, id, false); e != nil {
@@ -163,11 +175,14 @@ func (s *Store) StartPaymentOnboarding(ctx context.Context, a Actor, id string) 
 	return RedirectURL{URL: link}, nil
 }
 func (s *Store) validatePaymentChoice(ctx context.Context, db DB, id string, b Booking, q *Quote) error {
-	options, e := s.paymentOptions(ctx, db, id)
+	method := orderPaymentMethod(b)
+	if s.RequireOnlinePayment && method != "online" {
+		return problem(422, "online_payment_required", "New bookings require online payment.")
+	}
+	options, e := s.bookingPaymentOptions(ctx, db, id)
 	if e != nil {
 		return e
 	}
-	method := orderPaymentMethod(b)
 	if method == "cash" && !options.OnsiteCash || method == "onsite" && !options.OnsiteCash && !options.OnsiteCard || method == "online" && !options.OnlineAvailable || !oneOf(method, "cash", "onsite", "online") {
 		return problem(422, "payment_method_unavailable", "Choose a payment option currently offered by this stringer.")
 	}
@@ -254,6 +269,9 @@ func (s *Store) StartOrderPayment(ctx context.Context, a Actor, id string) (Redi
 	}
 	if o.PaymentMethod != "online" || o.PaymentStatus != "unpaid" || o.Status == "cancelled" {
 		return RedirectURL{}, problem(409, "checkout_not_allowed", "This order cannot start an online payment.")
+	}
+	if o.PaymentReviewRequired {
+		return RedirectURL{}, problem(409, "payment_under_review", "Payment is under review. Contact your stringer before trying to pay again.")
 	}
 	var account string
 	var live bool
@@ -403,7 +421,7 @@ func (s *Store) RacketPaymentWebhook(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]bool{"received": true})
 		return
 	}
-	if !oneOf(event.Type, "checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "charge.refunded", "charge.dispute.created", "charge.dispute.closed") {
+	if !oneOf(event.Type, "checkout.session.completed", "checkout.session.expired", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "charge.refunded", "charge.dispute.created", "charge.dispute.closed") {
 		writeJSON(w, 200, map[string]bool{"received": true})
 		return
 	}
@@ -453,9 +471,33 @@ func (s *Store) reconcileRacketEvent(ctx context.Context, eventID, kind, account
 		if _, e = tx.Exec(ctx, `INSERT INTO order_payment_events(order_id,from_status,to_status,reason) VALUES($1,'unpaid','paid','Online payment confirmed by Stripe')`, id); e != nil {
 			return e
 		}
+		if o.Status == "placed" && !o.PaymentReviewRequired {
+			if e = notifyNewOrder(ctx, tx, o); e != nil {
+				return e
+			}
+		}
 	}
 	if _, e = tx.Exec(ctx, `UPDATE order_checkout_attempts SET payment_intent=NULLIF($3,'') WHERE order_id=$1 AND session_id=$2`, id, c.ID, c.PaymentIntent); e != nil {
 		return e
+	}
+	if kind == "checkout.session.expired" && c.Status == "expired" && c.PaymentStatus == "unpaid" &&
+		o.Status == "placed" && o.PaymentStatus == "unpaid" {
+		// If a retry already replaced this attempt, the new checkout still needs the reservation.
+		closed, err := tx.Exec(ctx, `UPDATE order_checkout_attempts SET resolved=true WHERE account_id=$1 AND session_id=$2 AND NOT resolved`, account, object)
+		if err != nil {
+			return err
+		}
+		if closed.RowsAffected() == 1 {
+			if _, err = recordOrderStatus(ctx, tx, o, "", "cancelled"); err != nil {
+				return err
+			}
+			if _, err = tx.Exec(ctx, `INSERT INTO order_payment_events(order_id,from_status,to_status,reason) VALUES($1,'unpaid','unpaid','Stripe checkout expired. The booking was cancelled.')`, id); err != nil {
+				return err
+			}
+			if err = notifyCustomerInApp(ctx, tx, o, "checkout-expired:"+id, "Checkout expired and your booking was cancelled"); err != nil {
+				return err
+			}
+		}
 	}
 	if kind == "checkout.session.async_payment_failed" && !checkoutPaid(c) {
 		if _, e = tx.Exec(ctx, `UPDATE order_checkout_attempts SET resolved=true WHERE session_id=$1 AND account_id=$2`, object, account); e != nil {
@@ -536,8 +578,10 @@ func (s *Store) recordChargeEvent(ctx context.Context, eventID, kind, account, o
 	if checkout.PaymentIntent != c.PaymentIntent || !validRacketCheckout(checkout, o, s.Payments.Live) {
 		return paymentUnavailable()
 	}
+	reviewRequired := o.PaymentReviewRequired
 	if review != nil {
-		if _, e = tx.Exec(ctx, `UPDATE orders SET payment_review_required=$2 WHERE id=$1`, id, *review); e != nil {
+		reviewRequired = *review
+		if _, e = tx.Exec(ctx, `UPDATE orders SET payment_review_required=$2 WHERE id=$1`, id, reviewRequired); e != nil {
 			return e
 		}
 	}
@@ -546,12 +590,19 @@ func (s *Store) recordChargeEvent(ctx context.Context, eventID, kind, account, o
 		next = "refunded"
 	} else if c.Refunded > 0 {
 		next = "partially_refunded"
+	} else if !checkoutPaid(checkout) {
+		next = o.PaymentStatus
 	}
 	if next != o.PaymentStatus || strings.HasPrefix(kind, "charge.dispute.") {
 		if _, e = tx.Exec(ctx, `UPDATE orders SET payment_status=$2,updated_at=clock_timestamp() WHERE id=$1`, id, next); e != nil {
 			return e
 		}
 		if _, e = tx.Exec(ctx, `INSERT INTO order_payment_events(order_id,from_status,to_status,reason) VALUES($1,$2,$3,$4)`, id, o.PaymentStatus, next, reason); e != nil {
+			return e
+		}
+	}
+	if o.Status == "placed" && checkoutPaid(checkout) && next == "paid" && !reviewRequired && (o.PaymentStatus != "paid" || o.PaymentReviewRequired) {
+		if e = notifyNewOrder(ctx, tx, o); e != nil {
 			return e
 		}
 	}
@@ -566,7 +617,7 @@ func registerRacketPaymentPublic(r chi.Router, s *Store) {
 		if _, e := s.GetStringer(r.Context(), id); e != nil {
 			return nil, e
 		}
-		return s.paymentOptions(r.Context(), s.Pool, id)
+		return s.bookingPaymentOptions(r.Context(), s.Pool, id)
 	}))
 	r.Post("/payments/stripe/webhook", s.RacketPaymentWebhook)
 }

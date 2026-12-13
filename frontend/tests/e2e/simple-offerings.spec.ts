@@ -148,9 +148,9 @@ test('odd-cent hybrid prices round the combined material once and preserve same-
   await expect(crossChoice).toContainText('€6.49 / half bed')
   await expect(page.getByText(/Half of €/)).toHaveCount(0)
   await cross.getByRole('button', { name: /Preview String 02/ }).click()
-  await page.getByRole('button', { name: /Request quote/ }).click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   expect(
-    f.quotes[0].breakdown
+    f.quotes.at(-1)!.breakdown
       .filter((l) => l.code.endsWith('_strings'))
       .reduce((sum, l) => sum + l.amount_cents, 0),
   ).toBe(1150)
@@ -158,9 +158,9 @@ test('odd-cent hybrid prices round the combined material once and preserve same-
   await expect(cross.getByText(/Selected crosses:/)).toContainText(
     '€6.49 / half bed',
   )
-  await page.getByRole('button', { name: /Request quote/ }).click()
+  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
   expect(
-    f.quotes[1].breakdown
+    f.quotes.at(-1)!.breakdown
       .filter((l) => l.code.endsWith('_strings'))
       .reduce((sum, l) => sum + l.amount_cents, 0),
   ).toBe(1299)

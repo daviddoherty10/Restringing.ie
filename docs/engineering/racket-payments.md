@@ -13,25 +13,44 @@ or open Stripe onboarding. Existing businesses default to onsite cash.
 ## Booking and payment records
 
 Customers see only the available options. Their selection is part of the server
-quote, saved draft and order. Changing it requires a new quote. Onsite bookings
+quote, saved draft and order. For signed-in customers, changes to a valid setup
+automatically trigger a new price and availability check before confirmation. Onsite bookings
 save which tenders were offered, so later settings changes do not rewrite history.
 A stringer records cash or card received only after accepting the booking. This
 records payment separately from fulfilment and does not operate a card terminal.
 Older cash bookings and their receipt endpoint retain their existing meaning.
 
-For online bookings, customers continue from their order to Stripe-hosted Checkout.
+For online bookings, the booking page creates an unpaid order and opens Stripe-hosted
+Checkout. If Checkout fails to open, customers can try again from the booking page
+or continue from the existing order.
 The server uses the saved EUR order total and connected account. It takes no
 transaction fee. Business subscriptions remain a separate Stripe integration.
 
 Payment becomes paid only after a signed webhook and a fresh Stripe lookup verify
 the account, session, order, amount, currency and environment. The browser return
 page cannot mark it paid. Checkout retries reuse a persisted attempt and provider
-idempotency key. Expired sessions can be replaced; an ambiguous attempt that
-outlives its expiry needs support reconciliation before another payment is opened.
+idempotency key. If Stripe confirms the active checkout expired unpaid, the app
+cancels the booking and releases any reserved strings and grips. The customer
+gets one in-app notification linking to the cancelled order. If a retry has
+already opened a replacement checkout, the older expiry leaves that booking and
+its stock alone. An ambiguous attempt that outlives its expiry needs support
+reconciliation before another payment is opened.
 
-An unpaid online booking cannot start stringing. Cancellation expires an open
-checkout before releasing stock; a completed asynchronous payment must settle
-before cancellation. Cancellation does not itself refund a payment.
+After the server records verified payment, the customer can open and download
+the booking confirmation from the order page. The download includes when the
+server recorded the payment alongside the original booking and terms. It remains
+available after a refund. The order page shows the current payment status.
+
+The workshop can accept an online booking or start stringing only when Stripe
+has verified payment and there is no payment review outstanding. The new-booking
+notification is sent to the workshop when the order first becomes eligible for
+acceptance. The customer also gets an in-app notice that their confirmation is
+ready. Both notices are sent once, even when webhooks are repeated. Onsite
+bookings still notify the stringer when the order is placed.
+
+Cancellation expires an open checkout before releasing stock. A completed
+asynchronous payment must settle before cancellation. Cancellation does not
+itself refund a payment.
 
 ## Refunds and disputes
 
@@ -70,6 +89,7 @@ Configure a **snapshot** destination for **connected accounts** at
 `RACKET_STRIPE_WEBHOOK_SECRET` and subscribe to:
 
 - `checkout.session.completed`
+- `checkout.session.expired`
 - `checkout.session.async_payment_succeeded`
 - `checkout.session.async_payment_failed`
 - `charge.refunded`
@@ -103,3 +123,24 @@ Official references: [Accounts v2 merchant setup](https://docs.stripe.com/connec
 [hosted onboarding](https://docs.stripe.com/connect/saas/tasks/onboard),
 [direct charges](https://docs.stripe.com/connect/direct-charges),
 [Checkout fulfilment](https://docs.stripe.com/checkout/fulfillment).
+
+
+## Hosted checkout expiry rehearsal
+
+On 5 December 2026, the enabled connected-account sandbox destination
+**Restringing.ie preview connected racket payments** was subscribed to
+`checkout.session.expired`. A Stripe CLI fixture from the connected sandbox
+account reached the hosted destination and Stripe reported zero pending
+deliveries. The fixture had no Restringing.ie order. The local integration tests
+cover releasing strings and grips, duplicate events and older sessions.
+
+To finish the hosted stock rehearsal, book a tracked string and grip using a
+designated preview test account and a sandbox-ready stringer. Verify stock is
+reserved while checkout is open. Leave the session unpaid and expire it in the
+connected Stripe sandbox. Verify that the order is cancelled and both items are
+available again. Resend that expiry event and verify the stock figures stay the
+same. Keep online-only booking off until the hosted rehearsal passes.
+
+## Online-only launch
+
+Set `BOOKING_REQUIRE_ONLINE_PAYMENT=true` in the deployment environment after the hosted Stripe sandbox rehearsal. New quotes and bookings then require online payment. Stringers without enabled, ready Stripe payments stay in the directory with booking closed. Existing onsite orders keep their agreed payment method and stringers can still record receipts.

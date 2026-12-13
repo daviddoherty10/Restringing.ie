@@ -33,14 +33,6 @@ export default function ProfilePage({id}:{id:string}){
             <h2>Location and contact</h2>
             <ListingContact stringer={data}/>
             {data.public_identity && <p>Contact the stringer to confirm drop-off and collection arrangements.</p>}
-            <p className="profile-about">{data.description}</p>
-          </div>
-          <div className="profile-banner">
-            <ListingImage key={`${id}:banner`} id={id} slot="banner" alt=""/>
-            <span aria-hidden="true">{data.name.slice(0,2).toUpperCase()}</span>
-          </div>
-        </div>
-        <div className="profile-layout">
           <section className="profile-services">
             <h2>Racket restringing</h2>
             {activeServices.length ? activeServices.map(service => (
@@ -54,6 +46,14 @@ export default function ProfilePage({id}:{id:string}){
               </div>
             )) : <p>No active services are listed at present.</p>}
           </section>
+            <p className="profile-about">{data.description}</p>
+          </div>
+          <div className="profile-banner">
+            <ListingImage key={`${id}:banner`} id={id} slot="banner" alt=""/>
+            <span aria-hidden="true">{data.name.slice(0,2).toUpperCase()}</span>
+          </div>
+        </div>
+        <div className="profile-layout">
           <p className="profile-listing-report"><a href={`/account/complaints?business=${id}`}>Report a listing issue</a></p>
         </div>
         {data.public_identity && <section aria-label="Trader identity">

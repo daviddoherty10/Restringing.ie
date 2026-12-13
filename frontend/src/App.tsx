@@ -3,6 +3,7 @@ import AdminApplications from './features/admin/Applications'
 import { AdminAccess } from './features/admin/admin-navigation'
 import { useState, type FormEvent } from 'react'
 import './App.css'
+import './Workshop.css'
 import AccountProfile from './features/auth/AccountProfile'
 import SignIn from './features/auth/SignIn'
 import LegalPage from './features/legal/LegalPage'
@@ -14,7 +15,8 @@ import TraderPage from './features/compliance/TraderPage'
 import PrivacyPage from './features/compliance/PrivacyPage'
 import LegalAdministration from './features/compliance/LegalAdministration'
 import SiteHeader from './components/layout/SiteHeader'
-import SearchPage from './features/stringers/SearchPage'
+import SearchPage, { Directory } from './features/stringers/SearchPage'
+import ForStringersPage from './features/stringers/ForStringersPage'
 import ProfilePage from './features/stringers/ProfilePage'
 import BookingPreview from './features/bookings/BookingPreview'
 import Orders from './features/orders/Orders'
@@ -29,8 +31,8 @@ const steps = [
   { number: '03', title: 'Get back on court', description: 'Book your restring and follow your order.' },
 ]
 
-function Arrow({ diagonal = false }: { diagonal?: boolean }) {
-  return <span aria-hidden="true">{diagonal ? '↗' : '→'}</span>
+function Arrow() {
+  return <span aria-hidden="true">→</span>
 }
 
 function App() {
@@ -39,7 +41,7 @@ function App() {
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!location.trim()) { setSearchMessage('Enter a town or county to start your search.'); return }
+    if (!location.trim()) { setSearchMessage('Enter a town, city or Eircode to start your search.'); return }
     window.location.assign('/search?location=' + encodeURIComponent(location.trim()))
   }
 
@@ -58,6 +60,7 @@ function App() {
   if (pathname === '/signin') return <SignIn />
   if (pathname === '/privacy' || pathname === '/terms' || pathname === '/cookies' || pathname === '/cancellations' || pathname === '/contact') return <LegalPage page={pathname.slice(1) as 'privacy' | 'terms' | 'cookies' | 'cancellations' | 'contact'} />
   if (pathname === '/search') return <SearchPage />
+  if (pathname === '/for-stringers') return <ForStringersPage />
   if (pathname === '/notifications') return <Notifications />
   if (pathname === '/orders') return <Orders />
   const confirmationMatch=pathname.match(/^\/orders\/([0-9a-fA-F-]{36})\/confirmation$/);if(confirmationMatch)return <BookingConfirmationPage id={confirmationMatch[1]}/>
@@ -74,57 +77,49 @@ function App() {
   if (pathname !== '' && pathname !== '/') return <><SiteHeader /><main id="main-content" tabIndex={-1} className="not-found"><h1>Page not found</h1><p>We couldn't find that page.</p><a href="/">← Back to homepage</a></main></>
 
   return (
-    <>
+    <div className="workshop workshop-home">
       <SiteHeader />
 
       <main id="main-content" tabIndex={-1}>
         <section className="hero-section">
           <div className="container hero-layout">
             <div className="hero-copy">
-              <div className="eyebrow"><span className="eyebrow-line" /> A BETTER WAY TO RESTRING</div>
-              <h1>Play better.<br /> <em>String smarter.</em></h1>
-              <p className="hero-lead">Find trusted local racket stringers, choose the right strings, and get back to playing your best.</p>
-              <form className="search-form" onSubmit={handleSearch}>
-                <label className="search-label" htmlFor="location">FIND A RESTRINGER NEAR YOU</label>
-                <div className="search-controls">
-                  <span className="location-icon" aria-hidden="true">⌖</span>
-                  <input id="location" type="search" placeholder="Town, city or Eircode" value={location} onChange={(event) => setLocation(event.target.value)} />
-                  <button type="submit">Find a stringer <Arrow /></button>
-                </div>
-                {searchMessage && <p className="search-message" role="status">{searchMessage}</p>}
-              </form>
-              <div className="hero-note"><span className="note-bullet" /> Made for players. Powered by stringers.</div>
+              <h1>Find your local<br /><em>racket stringer.</em></h1>
+              <p className="hero-lead">Compare strings, prices and turnaround for your next restring.</p>
             </div>
-            <div className="hero-visual">
-              <div className="hero-photo" role="img" aria-label="Tennis racket and balls on a tennis court" />
-              <div className="photo-accent" aria-hidden="true"><span>PRECISION</span><span>IN EVERY</span><span>STRING.</span></div>
-              <div className="hero-image-label"><span>01 / 03</span><span>THE DIFFERENCE IS IN THE DETAILS</span></div>
-            </div>
+            <img className="workshop-photo" src="/stringing-workbench.webp" width="1200" height="900" alt="" fetchPriority="high" />
           </div>
         </section>
 
-        <div className="ticker" aria-label="Restringing principles"><div className="ticker-inner"><span>YOUR RACKET. YOUR GAME.</span><span aria-hidden="true">✳</span><span>BETTER STRINGS. BETTER PLAY.</span><span aria-hidden="true">✳</span><span>LOCAL EXPERTS. REAL RESULTS.</span></div></div>
+        <div className="workshop-search-band">
+          <form className="container search-form" onSubmit={handleSearch}>
+            <label className="search-label" htmlFor="location">Town or Eircode</label>
+            <div className="search-controls">
+              <input id="location" type="search" placeholder="Try Carrickmines or D18" value={location} onChange={(event) => setLocation(event.target.value)} />
+              <button type="submit">Search <Arrow /></button>
+            </div>
+            {searchMessage && <p className="search-message" role="status">{searchMessage}</p>}
+          </form>
+        </div>
+
+        <Directory embedded />
 
         <section id="how-it-works" className="section steps-section">
           <div className="container">
             <div className="section-heading">
-              <div><p className="section-kicker">THE PROCESS</p><h2>Restringing,<br /><em>made simple.</em></h2></div>
-              <p>No endless messages or guesswork. A simpler way to find the right person for your racket.</p>
+              <div><h2>How it works</h2></div>
             </div>
             <div className="steps-grid">
-              {steps.map((step) => <article className="step-card" key={step.number}><span className="step-number">{step.number}</span><span className="step-symbol" aria-hidden="true"><Arrow diagonal /></span><h3>{step.title}</h3><p>{step.description}</p></article>)}
+              {steps.map((step) => <article className="step-card" key={step.number}><span className="step-number">{step.number}</span><h3>{step.title}</h3><p>{step.description}</p></article>)}
             </div>
           </div>
         </section>
 
         <section id="why-restring" className="feature-section">
           <div className="container feature-grid">
-            <div className="feature-image" role="img" aria-label="Close-up of tennis racket strings" />
+            <h2>Why restring?</h2>
             <div className="feature-content">
-              <p className="section-kicker">BUILT FOR THE GAME</p>
-              <h2>Every detail<br /><em>matters.</em></h2>
               <p>Fresh strings change how your racket feels. We’re making quality restringing easier to discover, compare and book — without the hassle.</p>
-              <div className="feature-points"><span>01 — Local expertise</span><span>02 — Choice of strings</span><span>03 — Simple booking</span></div>
               <a className="text-link" href="/search">Explore the marketplace <Arrow /></a>
             </div>
           </div>
@@ -132,18 +127,15 @@ function App() {
 
         <section id="for-stringers" className="stringers-section">
           <div className="container stringers-inner">
-            <div><p className="section-kicker">FOR PROFESSIONAL STRINGERS</p><h2>Your craft.<br /><em>More customers.</em></h2></div>
-            <div><p>Build your profile, showcase the strings you stock, set your prices and manage orders — all in one place.</p><a href="/manage" className="button-light">Register your business <Arrow /></a></div>
+            <h2>For stringers</h2>
+            <div><p>List your services and prices so players can book a restring with you online.</p><a href="/for-stringers" className="button-light">See how it works for stringers</a></div>
           </div>
         </section>
 
-        <section className="closing-section" id="coming-soon">
-          <div className="container closing-inner"><span className="section-kicker">COMING SOON</span><h2>Your next great match<br />starts with <em>your strings.</em></h2><p>We’re building Ireland’s home for racket restringing.</p></div>
-        </section>
       </main>
 
-      <footer className="site-footer"><div className="container footer-inner"><BrandLogo /><span>Made for the love of the game.</span><span>© {new Date().getFullYear()} Restringing.ie</span><LegalLinks /></div></footer>
-    </>
+      <footer className="site-footer"><div className="container footer-inner"><BrandLogo /><span>© {new Date().getFullYear()} Restringing.ie</span><LegalLinks /></div></footer>
+    </div>
   )
 }
 

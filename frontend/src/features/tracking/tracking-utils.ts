@@ -1,4 +1,4 @@
-import type { OrderStatus } from '../../lib/marketplace-api'
+import type { Order, OrderStatus } from '../../lib/marketplace-api'
 
 export const stages: {
   status: OrderStatus
@@ -36,6 +36,11 @@ export const stages: {
     description: 'All done. Enjoy your next match.',
   },
 ]
+export function hasUnrefundedOnlinePayment(order: Order) {
+  return order.payment_method === 'online' && order.total_cents > 0 &&
+    (order.payment_status === 'paid' || order.payment_status === 'partially_refunded')
+}
+
 export const dateTime = (value: string) =>
   new Intl.DateTimeFormat('en-IE', {
     dateStyle: 'medium',

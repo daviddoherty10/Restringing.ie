@@ -10,6 +10,12 @@ The application stays on the preview subdomain while it is under development. Th
 
 Copy `deploy/.env.example` to `deploy/.env`, and replace the password in both `POSTGRES_PASSWORD` and `DATABASE_URL` with matching, secure values.
 
+For staging and production, set `DATABASE_URL` to a restricted application role and set
+`MIGRATION_DATABASE_URL` to a separate role with the privileges required to run migrations.
+The setting works for both source-built and prebuilt deployments. Existing setups with
+`MIGRATION_DATABASE_URL` unset or empty keep using `DATABASE_URL` for migrations.
+Provision both roles and verify their grants against the target database before switching.
+
 From the repository root:
 
 ```sh
@@ -40,6 +46,105 @@ Stop with `docker compose --project-directory . --env-file deploy/.env -f deploy
 4. Configure DNS for the main and preview hostnames to point to the VPS/proxy. Enable automatic HTTPS on both domains.
 5. The Compose file binds `web` and `landing` to localhost ports 8080 and 8082, respectively, for self-managed reverse proxies. For Coolify's container-based routing, set `WEB_PORT=0` and `LANDING_PORT=0` in Coolify and keep both bind addresses at `127.0.0.1`. Docker assigns unused loopback ports, avoiding conflicts with Coolify or older containers; route domains to each service's **internal port 80**, not the assigned host port. No Compose edits are needed.
 6. Keep PostgreSQL and Go private; never expose port 5432 or 8081. Configure `AUTH_TRUSTED_PROXY_CIDRS` only to known trusted proxies when needed. Do not use an open wildcard range.
+
+### Verify the release after deploying
+
+For builds in Coolify, set `VITE_RELEASE` as a build-time variable with the
+value `$SOURCE_COMMIT`. In **Advanced → Build**, set **Source commit availability**
+to **Available during build**. GitHub's prebuilt images already pass the commit
+to the frontend build. [Coolify environment variables](https://coolify.io/docs/applications/configuration/environment-variables)
+
+From the repository root, run the check with the full commit SHA shown for the
+intended deployment:
+
+```sh
+python3 scripts/check-hosted-release.py <commit-sha>
+```
+
+The check verifies both HTTPS routes, confirms the API can reach PostgreSQL,
+and compares the expected SHA with the one embedded in the marketplace HTML.
+
+### Rehearse a rollback
+
+Before a migration release, record the current commit, the exact web and API
+images, the newest applied migration and the latest verified database backup.
+Keep the previous images available. Use a disposable copy of the database to
+rehearse the same release pair before switching the hosted services.
+
+1. Deploy the new release and confirm its migrations and release check pass.
+2. Replace only the web and API containers with the previous images. Keep the
+   database volume and migration service in place. In a local Compose rehearsal,
+   this is `docker compose up -d --no-deps --force-recreate --no-build api web`
+   with the previous app images selected and the same Compose project.
+3. Check that the migration version stayed the same. Verify the served web
+   release, API readiness, a signed-in customer's existing orders and a stringer's
+   inventory. For an older build without a commit marker, compare the served HTML
+   and asset references with what you recorded before upgrading.
+4. Restore the newer app images and repeat the checks. Record the time from the
+   rollback switch to a working release and any differences in order or stock data.
+
+Treat a whole-stack redeploy of an older Coolify release as a separate operation.
+It can also replace and rerun the migration container. If the old application
+cannot work with the current schema, or Coolify cannot switch the app images
+independently, keep bookings paused and deploy a forward fix. Handle a database
+restore through the [recovery procedure](../docs/hosting/backup-recovery.md).
+
+#### Verify the published rollback image pairs
+
+Set `CURRENT_SHA` and `FALLBACK_SHA` to the full commits recorded for the
+current release and its rehearsed fallback. Run this from an operator machine
+with Docker Buildx and access to the same GHCR packages used by the deployment:
+
+```sh
+python3 scripts/check-rollback-images.py "$CURRENT_SHA" "$FALLBACK_SHA" --arch amd64
+```
+
+Choose the architecture of the deployment host. The check reads the registry
+metadata for both web and API images in each pair and verifies their platform
+and revision labels. Save the four digest references with the release record.
+Stop if any image is missing or fails a check. Also confirm registry access
+from Coolify before switching. The preflight does not start containers or
+prove compatibility with the deployed schema.
+
+On 8 December 2026, the preflight accepted all four AMD64 artifacts for the
+published release pair rehearsed below.
+
+#### Local rehearsal on 3 December 2026
+
+Codex started release [`3032018`](https://github.com/daviddoherty10/Restringing.ie/commit/30320188ff641bac32aa68b4724e3b1a1df68ba4)
+on PostgreSQL 17.12 at schema version 26, then deployed
+[`c0d1c2a`](https://github.com/daviddoherty10/Restringing.ie/commit/c0d1c2afdbc9bcb26f63888bbd62962eed44f044)
+and applied migration 27. The older web and API images ran on schema 27 and
+the newer images were then restored. Both routes, database readiness, signed-in
+order history and public inventory passed at each stage. The database and
+migration containers stayed in place during the app switches. Checksums matched
+for all 8 demo orders, 192 stock lots and 8 stock reservations after the rehearsal.
+The rollback switch and read checks took about one second with the images
+already built locally.
+
+#### Published preview images on 5 December 2026
+
+Codex rehearsed the exact AMD64 images for the verified preview release
+[`6ac0e5d`](https://github.com/daviddoherty10/Restringing.ie/commit/6ac0e5ddc67ec66223b8ebe52e4c7722b33f9ca3)
+and fallback
+[`d4b948f`](https://github.com/daviddoherty10/Restringing.ie/commit/d4b948fa111f13c25e494939c63c9d44443f05c2).
+The drill used `deploy/compose.prebuilt.yml` in a disposable local Compose project
+with PostgreSQL 17 at schema 28 and fictional data. Keep both SHA-tagged web
+and API images available in GHCR. The fallback predates migration 28.
+
+With both pairs pulled, switch only `api` and `web` in the rehearsal project
+using `docker compose up -d --no-deps --force-recreate --pull never api web`
+with `IMAGE_TAG` set to the intended SHA plus `-amd64`. Keep the database,
+migration and landing containers in place. Check the release marker and API
+readiness after each switch.
+
+The verified fallback switch took two seconds locally and returning to the
+newer pair took one second, with both pairs already pulled. The signed-in
+order list and public inventory responses matched through both switches. The
+database and migration containers stayed in place at schema 28, and checksums
+matched for all eight fixture orders, 192 stock lots and eight reservations.
+The hosted preview continued serving the newer release. A live Coolify rollback
+and its recovery time still need a rehearsal.
 
 ### Preview access and provider settings
 
