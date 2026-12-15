@@ -17,6 +17,13 @@ about 3 seconds. It recovered 8 orders and returned the original bytes for
 the business image and string photo. The measurement starts with a built
 API binary and an available PostgreSQL image.
 
+On 15 December 2026, the drill repeated successfully at `7ac69b8` on
+PostgreSQL 17. The 321,488-byte archive took about one second to create and two
+seconds to restore through API verification. Checksums matched across the
+recovered tables, including eight orders, 192 stock lots and eight reservations.
+The authenticated order read and both image checks passed. The off-server
+schedule and recovery from its latest archive still need verification.
+
 ## Hosted recovery result on 4 December 2026
 
 A fresh custom-format dump from hosted preview PostgreSQL 17.12 restored in one transaction on the same host, in a disposable PostgreSQL container with no network access. The archive was 3.7 MB and took 1 second to create. The restore and database checks took 5 seconds.
