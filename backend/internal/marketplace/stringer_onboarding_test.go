@@ -2,6 +2,7 @@ package marketplace
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 )
 
@@ -80,13 +81,29 @@ func TestIntegrationStringerOnboardingThroughFirstOnlineBooking(t *testing.T) {
 		t.Fatalf("ready listing should accept bookings: %+v, %v", listing, err)
 	}
 
+	s.EnforceLegal = true
+	terms := testLegalDocument()
+	terms.Trader = identity
+	published, err := s.PublishLegal(ctx, f.admin, business.ID, terms)
+	if err != nil {
+		t.Fatal(err)
+	}
+	disclosure, err := s.CheckoutDisclosure(ctx, business.ID)
+	if err != nil || disclosure.Document == nil || disclosure.Document.Trader != identity ||
+		disclosure.VersionID != published.VersionID || disclosure.Document.ReviewReference != "" {
+		t.Fatalf("checkout must disclose the verified public trader and reviewed version: %+v, %v", disclosure, err)
+	}
+
 	booking := f.booking
 	booking.PaymentMethod = "online"
 	quote, err := s.CreateQuote(ctx, f.customer, business.ID, booking)
 	if err != nil {
 		t.Fatal(err)
 	}
-	order, _, err := s.CreateOrder(ctx, f.customer, quote.ID, "first-strings-onboarding-order")
+	acceptance := BookingAcceptance{
+		VersionID: disclosure.VersionID, Accepted: true, EarlyRequest: true, EarlyAcknowledgement: true,
+	}
+	order, _, err := s.CreateOrder(ctx, f.customer, quote.ID, "first-strings-onboarding-order", &acceptance)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,5 +125,17 @@ func TestIntegrationStringerOnboardingThroughFirstOnlineBooking(t *testing.T) {
 	confirmation, err := s.Confirmation(ctx, f.customer, order.ID)
 	if err != nil || confirmation.OrderID != order.ID || confirmation.OnlinePaymentRecordedAt == nil {
 		t.Fatalf("customer should have a saved online confirmation: %+v, %v", confirmation, err)
+	}
+	var snapshot struct {
+		Legal      CheckoutDisclosure `json:"legal"`
+		Acceptance BookingAcceptance  `json:"acceptance"`
+	}
+	if err := json.Unmarshal(confirmation.Snapshot, &snapshot); err != nil {
+		t.Fatal(err)
+	}
+	if snapshot.Legal.Document == nil || snapshot.Legal.Document.Trader != identity ||
+		snapshot.Legal.VersionID != published.VersionID || snapshot.Legal.Document.ReviewReference != "" ||
+		snapshot.Acceptance != acceptance {
+		t.Fatalf("confirmation changed the disclosed trader, version or choices: %+v", snapshot)
 	}
 }

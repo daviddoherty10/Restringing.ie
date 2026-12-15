@@ -6,13 +6,18 @@ There is no need to run a separate monitoring stack on the application VPS yet.
 
 ## External uptime alerts
 
-The **Hosted availability** GitHub Actions workflow checks these routes every
-10 minutes after merging to the default branch. Each run reports the result for
+The **Hosted availability** GitHub Actions workflow requests a check of these
+routes every 10 minutes on the default branch. Each run reports the result for
 all three routes. Run it on demand from the Actions tab. Scheduled runs can be
 delayed and GitHub notifications depend on the workflow actor's settings.
 Use a dedicated uptime monitor for the launch alert and recovery rehearsal.
 [GitHub schedule limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 · [GitHub notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)
+
+On 15 December 2026, the latest five scheduled runs all passed, but consecutive
+runs were about 13–17 hours apart. Treat the results as availability samples and
+verify the dedicated monitor's alert and recovery delivery before launch.
+[Latest scheduled run at the time of review](https://github.com/daviddoherty10/Restringing.ie/actions/runs/49401380773)
 
 Use a hosted monitor outside the Hetzner VPS, for example
 [Better Stack](https://betterstack.com/docs/uptime/monitoring-start/).
@@ -160,6 +165,18 @@ and usage limit, and verify a synthetic error after deploying. Keep analytics an
 replay disabled. A same-origin ingestion proxy can help if ad blockers drop error
 events, but is deferred until needed.
 
+### Browser storage check on 15 December 2026
+
+A fresh Chromium profile loaded the local production build with a fictional
+PostHog token. On the homepage it wrote only `restringing:booking-generation`
+to local storage and wrote no cookies or session storage. The SDK attempted a
+configuration request to `eu-assets.i.posthog.com`. It sent no pageview or
+replay request during that check. The test intercepted all external requests.
+The redaction unit test passed independently. Review the configuration request,
+booking storage and configured error reporting with the release's consent
+review. Repeat the inventory on the deployed build and during sign-in, booking,
+and provider redirects.
+
 ## Verification and remaining setup
 
 Run `go -C backend test -race ./internal/marketplace` with `TEST_DATABASE_URL`
@@ -240,6 +257,16 @@ Review the remaining OS and database findings, then scan the actual published
 digests for the deployment architecture. Confirm the runtime and migration roles
 and their grants on staging. Local scan evidence does not establish the hosted
 image versions or the reachability of each reported package finding.
+
+### Updated API image check on 15 December 2026
+
+The published API image for `7ac69b8` reported a chi advisory and four Debian
+package findings. The rebuilt Linux AMD64 API uses chi 5.5.0 and Distroless
+Debian 13. Trivy 0.77.0 reported zero findings in that local image with its
+15 December 07:15 UTC advisory snapshot. The rebuilt image became ready
+against disposable PostgreSQL 17, served the public directory and required
+authentication for the account route. Scan the published replacement digest
+after the image workflow runs.
 
 ### PostHog and SMS verification
 

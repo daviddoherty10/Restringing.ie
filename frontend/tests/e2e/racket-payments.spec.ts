@@ -335,6 +335,8 @@ test('customers can download confirmation only after online payment is verified'
   await page.getByRole('button', { name: 'Print or save as PDF' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-print-requested', 'true')
   await page.emulateMedia({ media: 'print' })
+  await expect(page.getByText('1 Test Lane', { exact: true })).toBeVisible()
+  await expect(page.getByText('bookings@example.invalid', { exact: false })).toBeVisible()
   await expect(page.getByText('These are fictional saved booking terms.', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeHidden()
   await expect(page.getByRole('link', { name: 'Skip to main content', includeHidden: true })).toBeHidden()
