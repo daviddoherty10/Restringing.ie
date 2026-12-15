@@ -143,4 +143,24 @@ same. Keep online-only booking off until the hosted rehearsal passes.
 
 ## Online-only launch
 
-Set `BOOKING_REQUIRE_ONLINE_PAYMENT=true` in the deployment environment after the hosted Stripe sandbox rehearsal. New quotes and bookings then require online payment. Stringers without enabled, ready Stripe payments stay in the directory with booking closed. Existing onsite orders keep their agreed payment method and stringers can still record receipts.
+Before switching the launch environment, agree the cutover time and the list of
+participating stringers. Confirm each business can take payments, has enabled
+online payment in its dashboard, and has completed a hosted sandbox booking.
+Identify existing onsite orders that still need service or a receipt. Keep
+their agreed payment method and use the normal order workflow to finish them.
+Stringers without a ready, enabled Stripe account stay in the directory with
+booking closed.
+
+After the hosted sandbox rehearsal and cutover approval, set
+`BOOKING_REQUIRE_ONLINE_PAYMENT=true`. From a saved onsite quote, confirm that
+the site asks for a fresh online quote. Open a ready listing and verify it
+offers Stripe Checkout. From an unready listing, confirm that booking is
+closed. Check that stringers can still record receipts for existing onsite
+orders and that customers can still resume pending online checkout.
+
+The local cutover test verified stale quote rejection, continued onsite receipts
+and booking availability for a ready or unready listing. The online payment
+tests cover resuming a pending checkout. The hosted check needs the actual
+participating accounts and a controlled sandbox booking. If a business cannot accept new bookings safely, use the
+[per-business pause](stringer-dashboard.md#pause-new-bookings) while resolving
+its setup.

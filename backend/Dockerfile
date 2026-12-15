@@ -11,7 +11,7 @@ FROM golang:1.27.5-bookworm AS goose-builder
 # Keep this migration binary lean on smaller ARM64 VPS machines.
 RUN CGO_ENABLED=0 go install -tags='no_azuresql no_clickhouse no_libsql no_mssql no_mysql no_sqlite3 no_vertica no_ydb' github.com/pressly/goose/v3/cmd/goose@v3.30.2
 
-FROM gcr.io/distroless/static-debian12:nonroot AS api
+FROM gcr.io/distroless/static-debian13:nonroot AS api
 COPY --from=builder /out/api /api
 USER nonroot:nonroot
 EXPOSE 8081
