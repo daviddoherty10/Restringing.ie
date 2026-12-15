@@ -130,6 +130,37 @@ images, zero critical or high findings in the API, and 1 critical and 24 high
 findings in the migration image. Refresh the advisory database and scan the
 images for the release that will be deployed.
 
+#### Published release rehearsal on 15 December 2026
+
+The public landing, preview and preview readiness endpoint returned HTTPS 200.
+The public landing still showed “Your next restring. Made easier.” and preview
+served `197947a`. The rehearsal used the published AMD64 images for
+[`7ac69b8`](https://github.com/daviddoherty10/Restringing.ie/commit/7ac69b832d0bda5827a8dcbec08877059c8435f9)
+as the candidate and the published web and API images for [`197947a`](https://github.com/daviddoherty10/Restringing.ie/commit/197947ac5ce472073545b45a774dcf3a345627cc)
+as the fallback.
+
+In isolated Compose, the candidate migrated PostgreSQL 17 to schema 28 and
+served the redesigned landing page. With images already pulled, switching the
+web and API to the fallback took 1.5 seconds through verification. Switching
+back also took 1.5 seconds. The release marker, API readiness, signed-in order
+list and public inventory passed at every stage. Checksums matched for eight
+orders, 192 stock lots and eight reservations. The database, migration and
+landing containers stayed in place.
+
+Trivy 0.77.0 scanned these published AMD64 image digests against the advisory
+database refreshed on 15 December at 07:15 UTC.
+
+| Candidate image | SHA-256 digest | Package findings |
+| --- | --- | --- |
+| Web | `c124866ab89c3ede0cb397a8337d6a614671e84857915d26d96e97f05b005628` | 0 |
+| API | `1989f6f18b956870a2c787e6a067ba2ddf264154be3b8d48985f801d71b4e088` | 1 medium, 4 unknown |
+| Migration | `e166de06575ce0b2f75ceb391ed8853f9b0ae0a6dd4b2adb67ef6929b61d4532` | 0 |
+| Landing | `eea7780ca681f62934666888494a015d3f8a4f6ef306f1cf2f6f1795482f104a` | 0 |
+
+Verify the Coolify image configuration and repeat the rollback on the hosted
+preview to measure hosted recovery time. Review the PostgreSQL base image
+separately.
+
 #### Local rehearsal on 3 December 2026
 
 Codex started release [`3032018`](https://github.com/daviddoherty10/Restringing.ie/commit/30320188ff641bac32aa68b4724e3b1a1df68ba4)

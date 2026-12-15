@@ -20,6 +20,7 @@ This is a working engineering checklist, not proof of compliance. The site's leg
 - [ ] Conduct accessibility and security checks before deployment.
   - [x] Check the hosted preview HTTPS redirect, certificate, response headers, readiness and served web revision. [11 December 2026 edge evidence](observability.md#hosted-preview-edge-check-on-11-december-2026)
   - [x] Build, smoke-test and scan local ARM64 images. [11 December 2026 image findings](observability.md#local-release-image-checks-on-11-december-2026)
+  - [x] Scan the published AMD64 web, API, migration and landing images for `7ac69b8`. [15 December 2026 image findings](../../deploy/README.md#published-release-rehearsal-on-15-december-2026)
   - [ ] Repeat against the intended release and verify the edge access decision, HSTS, trusted proxy configuration, authenticated responses and published image scan.
 
 ## Engineering notes
