@@ -3,7 +3,7 @@ import { openManualStrings } from './booking-controls.ts'
 import { shopID } from './dashboard-fixture.ts'
 import { hybridsAPI } from './hybrids-fixture.ts'
 
-test('phone booking leads with setup choices and recovers from an empty string search', async ({ page }) => {
+test('phone booking leads with setup choices and recovers from an empty string search', { tag: '@mobile-only' }, async ({ page }) => {
   const fixture = await hybridsAPI(page)
   await page.setViewportSize({ width: 390, height: 844 })
   let finishLoading!: () => void

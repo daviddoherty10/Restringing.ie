@@ -2,7 +2,7 @@ import { openManualStrings } from './booking-controls.ts'
 import { expect, test } from '@playwright/test'
 import { hybridsAPI } from './hybrids-fixture.ts'
 import { shopID, uid } from './dashboard-fixture.ts'
-test('draft legal pages retain draft warnings and working links on mobile', async ({
+test('draft legal pages retain draft warnings and working links on mobile', { tag: '@mobile-only' }, async ({
   page,
 }) => {
   await hybridsAPI(page)

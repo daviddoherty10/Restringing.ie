@@ -242,7 +242,7 @@ test('switching businesses while a grip editor loads cannot reveal the previous 
   ).toHaveCount(0)
   expect(f.stocks.get(`${shopID}:${f.products[0].id}`)?.quantity).toBe(8)
 })
-test('grip choices and stock controls fit a 320px screen', async ({ page }) => {
+test('grip choices and stock controls fit a 320px screen', { tag: '@mobile-only' }, async ({ page }) => {
   await gripsAPI(page)
   await page.setViewportSize({ width: 320, height: 700 })
   await book(page)

@@ -6,7 +6,12 @@ export default defineConfig({
   retries: 0,
   use: { baseURL: 'http://127.0.0.1:4173', trace: 'retain-on-failure' },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'desktop',
+      // Tests tagged mobile-only already exercise an explicit phone viewport.
+      grepInvert: /(?:^|\s)@mobile-only(?:\s|$)/,
+      use: { ...devices['Desktop Chrome'] },
+    },
     { name: 'mobile', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
   ],
   webServer: {

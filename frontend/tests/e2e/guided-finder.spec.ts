@@ -129,7 +129,7 @@ test('a beginner seeking spin can apply both hybrid components and a softer-feel
     prestretch_percent: 0,
   })
 })
-test('empty matches and finder errors are actionable on a narrow phone', async ({
+test('empty matches and finder errors are actionable on a narrow phone', { tag: '@mobile-only' }, async ({
   page,
 }) => {
   const f = await guidedFinderAPI(page)
