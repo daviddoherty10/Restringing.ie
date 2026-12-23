@@ -21,6 +21,7 @@ async function mockAPI(page: Page, available = true, express = false, withGrip =
       signedIn = true; return json({ id: 'customer', admin: false, needs_profile: needsProfile })
     }
     if (path === '/auth/logout') { signedIn = false; return json({ signed_out: true }) }
+    if (path === `/stringers/${shop}/handover`) return json({ method: 'arranged', location: '', slots: [] })
     if (path.endsWith('/payment-options')) return json({onsite_cash:true, onsite_card:false, online_enabled:false, online_available:false, online_configured:false, online_ready:false})
     if (path === '/me') return signedIn ? json({ id: 'customer', admin: false }) : json({ error: { code: 'unauthorized', message: 'Sign in required.' } }, 401)
     if (/^\/stringers\/[^/]+\/grips$/.test(path)) return json({ data: withGrip ? [{ id: '90000000-0000-4000-8000-000000101001', brand: 'Preview', model: 'Soft Overgrip', kind: 'overgrip', colour: 'White', description: 'Fixture grip', active: true, available: true, inventory_id: '90000000-0000-4000-8000-000000102001', fitted_price_cents: 499 }] : [], total: withGrip ? 1 : 0, page: 1, page_size: 5 })
