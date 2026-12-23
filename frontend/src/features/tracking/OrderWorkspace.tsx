@@ -14,6 +14,7 @@ import {
   localDateTime,
   stages,
 } from './tracking-utils'
+import OrderHandoverDetails from './OrderHandoverDetails'
 import OrderReview from '../reviews/OrderReview'
 import Conversation from './Conversation'
 import './Tracking.css'
@@ -24,10 +25,12 @@ function CollectionForm({
   order,
   tracking,
   updated,
+  allowCustomer,
 }: {
   order: Order
   tracking: Tracking
   updated: (message: string) => void
+  allowCustomer: boolean
 }) {
   const [expectedVersion, setExpectedVersion] = useState(tracking.version)
   const [date, setDate] = useState(tracking.requested_collection_date ?? '')
@@ -44,7 +47,7 @@ function CollectionForm({
     null,
   )
   const [mode, setMode] = useState<'customer' | 'stringer'>(
-    tracking.can_manage && !tracking.is_customer ? 'stringer' : 'customer',
+    tracking.can_manage && (!tracking.is_customer || !allowCustomer) ? 'stringer' : 'customer',
   )
   const disabled = busy || uncertain
   function resetDraft(state: components['schemas']['TrackingState']) {
@@ -116,7 +119,7 @@ function CollectionForm({
   }
   return (
     <form className="collection-form" onSubmit={save}>
-      {tracking.can_manage && tracking.is_customer && (
+      {tracking.can_manage && tracking.is_customer && allowCustomer && (
         <label>
           Update as
           <select
@@ -256,6 +259,9 @@ export default function OrderWorkspace({
     return { tracking, updates, checkedAt: Date.now() }
   }, [order.id, updatePage])
   const live = useLive(load)
+  const loadHandovers = useCallback(() => marketplaceAPI.orderHandovers(order.id), [order.id])
+  const handovers = useLive(loadHandovers)
+  const appointment = handovers.data?.handovers.some(handover => handover.stage === 'drop_off' && handover.method === 'appointment') ?? false
   const tracking = live.data?.tracking
   const stage = stages.find((s) => s.status === order.status)
   const cancelled = order.status === 'cancelled'
@@ -399,15 +405,16 @@ export default function OrderWorkspace({
                 <a href="/manage">Manage fulfilment in the stringer portal →</a>
               </p>
             )}
+            <OrderHandoverDetails order={order} data={handovers.data} error={handovers.error} refresh={handovers.refresh} canSelectCollection={tracking.is_customer} />
             <dl className="tracking-details">
-              <div>
+              {!appointment && <div>
                 <dt>Your requested date</dt>
                 <dd>
                   {tracking.requested_collection_date
                     ? collectionDate(tracking.requested_collection_date)
                     : 'No date requested'}
                 </dd>
-              </div>
+              </div>}
               <div>
                 <dt>Stringer’s ready estimate</dt>
                 <dd>
@@ -431,9 +438,10 @@ export default function OrderWorkspace({
             {feedback && <p role="status">{feedback}</p>}
             {!cancelled &&
               order.status !== 'completed' &&
-              (tracking.is_customer || tracking.can_manage) && (
+              ((tracking.is_customer && !appointment) || tracking.can_manage) && (
                 <CollectionForm
-                  key={order.id}
+                  key={`${order.id}:${appointment}`}
+                  allowCustomer={!appointment}
                   order={order}
                   tracking={tracking}
                   updated={updated}

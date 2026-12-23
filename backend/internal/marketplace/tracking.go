@@ -192,6 +192,13 @@ func (s *Store) ChangeTracking(ctx context.Context, a Actor, id, key string, req
 		return out, err
 	}
 	if request != nil {
+		var appointment bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM order_handovers WHERE order_id=$1 AND stage='drop_off' AND method='appointment')`, id).Scan(&appointment); err != nil {
+			return out, err
+		}
+		if appointment {
+			return out, problem(409, "use_collection_appointment", "Choose an offered collection appointment after your racket is ready.")
+		}
 		expected = request.ExpectedVersion
 		if err = validateCollectionDate(request.Date, now); err != nil {
 			return out, err
