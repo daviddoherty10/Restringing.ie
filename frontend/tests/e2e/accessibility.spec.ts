@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import {catalogueAPI,catalogueID} from './catalogue-fixture.ts'
-test('privacy and reporting pages have labelled controls, keyboard access and no axe violations',async({page})=>{
+test('privacy and reporting pages have labelled controls, keyboard access and no axe violations', { tag: '@mobile-only' }, async({page})=>{
  await catalogueAPI(page)
  await page.route('**/api/v1/me/privacy-requests*',route=>route.fulfill({json:[]}))
  await page.setViewportSize({width:320,height:740})

@@ -291,7 +291,7 @@ test('stale collection edits refresh the current version without overwriting it'
   ).toHaveValue(f.tracking.collection_instructions)
   expect(f.updates).toHaveLength(0)
 })
-test('small screens show the entire tracker and plain text messages without overflow', async ({
+test('small screens show the entire tracker and plain text messages without overflow', { tag: '@mobile-only' }, async ({
   page,
 }, info) => {
   const f = await trackingAPI(page)

@@ -165,7 +165,7 @@ test('odd-cent hybrid prices round the combined material once and preserve same-
       .reduce((sum, l) => sum + l.amount_cents, 0),
   ).toBe(1299)
 })
-test('simple offering form fits a narrow phone', async ({ page }) => {
+test('simple offering form fits a narrow phone', { tag: '@mobile-only' }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await dashboardAPI(page)
   await newOffering(page)

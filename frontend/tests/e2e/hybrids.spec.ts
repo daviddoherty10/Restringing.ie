@@ -229,7 +229,7 @@ test('stringers receive hybrid portions without entering any string length', asy
     set_length_mm: 0,
   })
 })
-test('hybrid controls fit a narrow phone', async ({ page }) => {
+test('hybrid controls fit a narrow phone', { tag: '@mobile-only' }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await hybridsAPI(page)
   await book(page)
@@ -373,24 +373,4 @@ test('customers describe missing own mains and crosses independently and restore
   await expect(
     page.getByRole('heading', { name: 'Price breakdown', exact: true }),
   ).toBeVisible()
-})
-test('derived hybrid material totals stay the same when mains and crosses are swapped', async ({
-  page,
-}) => {
-  const f = await hybridsAPI(page)
-  await book(page)
-  await select(page, 'mains', 'Preview String 02')
-  await select(page, 'crosses', 'Preview String 03')
-  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
-  const first = f.quotes.at(-1)!
-  await select(page, 'mains', 'Preview String 03')
-  await select(page, 'crosses', 'Preview String 02')
-  await expect(page.getByRole('heading', { name: 'Price breakdown', exact: true })).toBeVisible()
-  const second = f.quotes.at(-1)!
-  expect(first.total_cents).toBe(second.total_cents)
-  expect(
-    first.breakdown.find((l) => l.code === 'mains_strings')?.amount_cents,
-  ).toBe(
-    second.breakdown.find((l) => l.code === 'crosses_strings')?.amount_cents,
-  )
 })

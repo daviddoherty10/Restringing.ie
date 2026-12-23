@@ -18,7 +18,7 @@ test('search keeps its current filter responsive and identifies the active desti
  if(await page.getByRole('button',{name:'Open menu',exact:true}).isVisible())await page.getByRole('button',{name:'Open menu',exact:true}).click()
  await expect(page.getByRole('link',{name:'Find a stringer',exact:true})).toHaveAttribute('aria-current','page')
 })
-test('booking keeps comfortable control sizes and its mobile layout',async({page})=>{
+test('booking keeps comfortable control sizes and its mobile layout', { tag: '@mobile-only' }, async({page})=>{
  await hybridsAPI(page);await page.setViewportSize({width:320,height:740});await page.goto(`/stringers/${shopID}/book`)
  await page.getByRole('heading',{level:1}).waitFor()
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)

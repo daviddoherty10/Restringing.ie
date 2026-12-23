@@ -92,7 +92,7 @@ test('outside clicks close navigation and failed sign-out remains actionable', a
   await page.mouse.click(5, page.viewportSize()!.height - 5)
   await expect(page.getByRole('link', { name: 'My orders', exact: true })).toBeHidden()
 })
-test('small screens have no horizontal overflow and short menus can scroll', async ({ page }) => {
+test('small screens have no horizontal overflow and short menus can scroll', { tag: '@mobile-only' }, async ({ page }) => {
   await catalogueAPI(page)
   await page.setViewportSize({ width: 320, height: 480 })
   await page.goto('/admin/catalogue')
