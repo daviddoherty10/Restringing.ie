@@ -34,68 +34,42 @@
     }
 
     .header-inner { min-height: 4.5rem; padding-block: .875rem; }
-    .brand { display: flex; align-items: center; gap: .75rem; font-size: 1.125rem; font-weight: 750; }
-    .brand img { display: block; }
+    .brand { font-size: 1.125rem; font-weight: 750; }
     .status { color: var(--coral); font-size: .875rem; font-weight: 650; }
 
     main { display: grid; align-items: center; }
-    .hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: center;
-      gap: clamp(2rem, 5vw, 5rem);
-      padding-block: clamp(3rem, 8vh, 7rem);
-    }
+    .hero { width: min(88%, 48rem); padding-block: clamp(3rem, 8vh, 7rem); text-align: center; }
 
     h1 {
       margin: 0 0 1.25rem;
-      font: 400 clamp(2.75rem, 6.4vw, 6rem)/.98 Georgia, serif;
+      font: 400 clamp(2.5rem, 1.5rem + 5vw, 6rem)/.98 Georgia, serif;
       letter-spacing: -.035em;
     }
 
     h1 em { display: block; color: var(--coral); }
     .hero p {
       max-width: 38ch;
-      margin: 0;
+      margin: 0 auto;
       color: var(--muted-on-plum);
       font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
       line-height: 1.55;
     }
 
-    .workbench {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 1.26;
-      object-fit: cover;
-      object-position: 55% 52%;
-      border-radius: 48% 48% 0 0 / 83% 83% 0 0;
-    }
-
     footer { border-top: 1px solid #d7c8bf; }
     .footer-inner { min-height: 4.5rem; padding-block: 1.25rem; font-size: .875rem; }
-
-    @media (max-width: 48rem) {
-      .hero { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-      h1 { font-size: clamp(2.75rem, 9.5vw, 5rem); }
-      .workbench { width: min(100%, 34rem); justify-self: end; aspect-ratio: 1.55; }
-    }
   </style>
 </head>
 <body data-page="coming-soon">
   <header>
     <div class="wrap header-inner">
-      <div class="brand"><img src="/favicon.svg" width="32" height="32" alt="">Restringing.ie</div>
+      <div class="brand">Restringing.ie</div>
       <span class="status">Coming soon</span>
     </div>
   </header>
   <main>
     <div class="wrap hero">
-      <div>
-        <h1>Find your local <em>racket stringer.</em></h1>
-        <p>We’re building a place to find and book racket restringing in Ireland.</p>
-      </div>
-      <img class="workbench" src="/stringing-workbench.webp" width="1200" height="900" alt="" fetchpriority="high">
+      <h1>Find your local <em>racket stringer.</em></h1>
+      <p>We’re building a place to find and book racket restringing in Ireland.</p>
     </div>
   </main>
   <footer>
