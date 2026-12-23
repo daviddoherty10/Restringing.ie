@@ -54,11 +54,25 @@ itself refund a payment.
 
 ## Refunds and disputes
 
-The stringer uses their full Stripe Dashboard for refunds and formal payment
-disputes. The app records verified refund and dispute updates. An unresolved
-dispute prevents starting work. Restringing.ie can help investigate service issues
-using its existing case workflow, booking history and conversations; it does not
-automatically decide card disputes or move funds between businesses.
+With `BOOKING_AUTOMATIC_REFUNDS=true`, customers can cancel an online booking
+and get the full payment back before the stringer starts work. This includes
+rackets already dropped off or picked up. Arrange the racket's return through
+the order conversation. Once work starts, support reviews the request and any
+work or materials already used in light of the customer's cancellation rights.
+After completion, use the support route for service problems or other refund claims.
+
+The app queues eligible refunds when the booking is cancelled. Stripe returns
+the remaining balance of the original payment through the stringer's connected
+account. Pending refunds are polled. Requests with an unclear outcome are retried
+with the same Stripe idempotency key before reaching manual review. Support can
+reconcile review cases in the Stripe Dashboard using the booking reference.
+The automatic refund configuration starts disabled and the restricted Stripe key
+needs read and write access to refunds before enabling it in sandbox.
+
+The stringer handles formal disputes in their Stripe Dashboard and bears Stripe's
+processing and dispute costs under the current account configuration.
+Restringing.ie covers those costs when support confirms the platform caused the
+issue. An unresolved payment review blocks automatic cancellation and starting work.
 
 Manual cash financial facts remain separate from provider reconciliation. Onsite
 card and online payments are not classified as cash receipts.

@@ -13,6 +13,7 @@ import (
 type Config struct {
 	RacketPaymentProvider      string
 	RequireOnlinePayment       bool
+	AutomaticBookingRefunds    bool
 	RacketStripeKey            string
 	RacketStripeWebhook        string
 	RacketStripeAccountWebhook string
@@ -142,6 +143,14 @@ func Load() (Config, error) {
 		if cfg.RacketStripeAccountWebhook != "" && !regexp.MustCompile(`^whsec_[A-Za-z0-9]+$`).MatchString(cfg.RacketStripeAccountWebhook) {
 			return Config{}, errors.New("RACKET_STRIPE_ACCOUNT_WEBHOOK_SECRET must be a Stripe webhook signing secret")
 		}
+	}
+	refundFlag := os.Getenv("BOOKING_AUTOMATIC_REFUNDS")
+	if refundFlag != "" && refundFlag != "false" && refundFlag != "true" {
+		return Config{}, errors.New("BOOKING_AUTOMATIC_REFUNDS must be true or false")
+	}
+	cfg.AutomaticBookingRefunds = refundFlag == "true"
+	if cfg.AutomaticBookingRefunds && cfg.RacketPaymentProvider != "stripe" {
+		return Config{}, errors.New("BOOKING_AUTOMATIC_REFUNDS requires Stripe racket payments")
 	}
 	cfg.JobSMSProvider = os.Getenv("JOB_SMS_PROVIDER")
 	if cfg.JobSMSProvider != "" && cfg.JobSMSProvider != "twilio" {

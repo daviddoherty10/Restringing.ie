@@ -307,7 +307,13 @@ export default function OrderWorkspace({
             : awaitingReview ? 'Payment under review'
               : awaitingPayment ? 'Awaiting online payment' : (stage?.title ?? 'Track your racket')}
         </h1>
-        {refundFollowUp ? (
+        {order.cancellation_refund === 'pending' ? (
+          <p role="status">Your booking is cancelled. We’re processing your refund.</p>
+        ) : order.cancellation_refund === 'refunded' ? (
+          <p role="status">Stripe confirmed your full refund. Your bank may take a few days to show it.</p>
+        ) : order.cancellation_refund === 'review' && hasUnrefundedOnlinePayment(order) ? (
+          <p role="status">Your booking is cancelled. <a href="mailto:support@restringing.ie">Contact support</a> for help with the refund.</p>
+        ) : refundFollowUp ? (
           <p>
             <a className="tracking-support-link" href={`#conversation-${order.id}`}>Message your stringer</a>
             {' '}about any refund. Your payment status updates when Stripe confirms a refund.
@@ -322,6 +328,9 @@ export default function OrderWorkspace({
             ? 'This booking has been cancelled. You can still review its history and contact the stringer below.'
             : awaitingPayment ? 'Your stringer can accept this booking once Stripe confirms payment.' : stage?.description}
         </p>}
+        {tracking?.is_customer && (order.status === 'in_progress' || order.status === 'ready' || order.status === 'completed') && (
+          <p><a href="mailto:support@restringing.ie">Contact support</a> if you need to discuss a cancellation or a problem with the work.</p>
+        )}
         {tracking && (
           <>
             <a

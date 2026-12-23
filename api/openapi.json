@@ -1881,6 +1881,12 @@
             },
             "type": "array"
           },
+          "can_cancel_before_work": {
+            "type": "boolean"
+          },
+          "cancellation_refund": {
+            "type": "string"
+          },
           "configuration": {
             "$ref": "#/components/schemas/Configuration"
           },
@@ -2428,6 +2434,12 @@
               "$ref": "#/components/schemas/PriceLine"
             },
             "type": "array"
+          },
+          "can_cancel_before_work": {
+            "type": "boolean"
+          },
+          "cancellation_refund": {
+            "type": "string"
           },
           "configuration": {
             "$ref": "#/components/schemas/Configuration"

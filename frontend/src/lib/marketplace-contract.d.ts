@@ -2482,6 +2482,8 @@ export interface components {
         };
         IncomingOrder: {
             breakdown: components["schemas"]["PriceLine"][];
+            can_cancel_before_work?: boolean;
+            cancellation_refund?: string;
             configuration: components["schemas"]["Configuration"];
             /** Format: date-time */
             created_at: string;
@@ -2618,6 +2620,8 @@ export interface components {
         };
         Order: {
             breakdown: components["schemas"]["PriceLine"][];
+            can_cancel_before_work?: boolean;
+            cancellation_refund?: string;
             configuration: components["schemas"]["Configuration"];
             /** Format: date-time */
             created_at: string;

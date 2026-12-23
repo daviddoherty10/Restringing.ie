@@ -160,17 +160,23 @@ function OrderDetail({ id }: { id: string }) {
           <OrderWorkspace order={order} refreshOrder={live.refresh} />
           <BookingDetails order={order} />
           {live.data?.me.id === order.customer_id &&
-            order.status === 'placed' && (
+            (order.can_cancel_before_work || order.status === 'placed') && !order.payment_review_required && (
               <section className="tracking-card">
                 <h2>Change of plans?</h2>
                 <p>
-                  You can cancel while your booking is waiting to be accepted.
+                  {order.can_cancel_before_work
+                    ? 'You can cancel before your stringer starts work.'
+                    : 'You can cancel while your booking is waiting to be accepted.'}
                 </p>
                 {error && <p role="alert">{error}</p>}
                 {confirm ? (
                   <>
-                    <p>Cancel this booking and release its reserved stock?</p>
-                    {hasUnrefundedOnlinePayment(order) && <p>Your stringer handles any refund separately.</p>}
+                    <p>Cancel this booking?</p>
+                    {hasUnrefundedOnlinePayment(order) && (
+                      <p>{order.can_cancel_before_work
+                        ? 'We’ll return the full booking amount. If your stringer already has your racket, message them to arrange its return.'
+                        : 'Your stringer handles any refund separately.'}</p>
+                    )}
                     <button disabled={busy} onClick={cancel}>
                       {busy ? 'Cancelling…' : 'Confirm cancellation'}
                     </button>{' '}
@@ -180,7 +186,7 @@ function OrderDetail({ id }: { id: string }) {
                   </>
                 ) : (
                   <button onClick={() => setConfirm(true)}>
-                    Cancel placed order
+                    Cancel booking
                   </button>
                 )}
               </section>
