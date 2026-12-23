@@ -4,7 +4,7 @@ This is a working engineering checklist, not proof of compliance. The site's leg
 
 ## Before accepting public bookings
 
-- [ ] Confirm legal operator name, registered address, business registration, VAT position, and support/privacy contact details.
+- [ ] Confirm legal operator name, registered address, business registration, VAT position, and support/privacy contact details. David intends a separate Restringing.ie entity and will arrange external review. The legal entity and advisers are still to be confirmed.
 - [x] Record the intended launch model. The named stringing business contracts with the customer for the restring. Restringing.ie provides the booking platform and helps resolve reported complaints.
 - [ ] Have an Irish adviser review how responsibilities are shared between the stringer, Restringing.ie and, for locker orders, the venue. Verify that checkout and the saved confirmation identify the contracting trader and provide their geographic address and contact route. [CCPC guidance for marketplaces](https://www.ccpc.ie/information-for-businesses/selling-goods-and-services/selling-services#what-information-must-online-marketplaces-provide-to-consumers)
 - [ ] Have Irish legal advice confirm cancellation/withdrawal information, when performance may begin within the withdrawal period, and the appropriate separate express request and acknowledgement flow. Distinguish statutory remedies for defective services.

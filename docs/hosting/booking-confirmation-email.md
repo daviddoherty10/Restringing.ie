@@ -1,10 +1,10 @@
 # Booking confirmation email
 
-Amazon SES in Europe (Ireland), `eu-west-1`, is the proposed delivery service. Confirm the provider, sender and support inbox owner before setting it up. The app can [render a local draft](../demo/preview-data.md#preview-a-booking-confirmation-email) from a saved confirmation today. Customer address verification, sending and delivery tracking still need implementation.
+Use `support@restringing.ie` as the sender and reply address for customer email. Amazon SES in Europe (Ireland), `eu-west-1`, is the recommended delivery service. Confirm the provider account and set up and verify the monitored support inbox before enabling delivery. The app can [render a local draft](../demo/preview-data.md#preview-a-booking-confirmation-email) from a saved confirmation today. Customer address verification, sending and delivery tracking still need implementation.
 
 ## Prepare the sender
 
-1. Open **Amazon SES** in **Europe (Ireland)**. Under **Verified identities**, create a domain identity for `restringing.ie` with Easy DKIM. Use the proposed sender `bookings@restringing.ie` and a monitored reply address such as `support@restringing.ie`. Arrange that inbox with the domain's mail provider. SES domain verification enables sending. It does not create an inbox. [AWS SES setup](https://docs.aws.amazon.com/ses/latest/dg/getting-started-sending.html)
+1. Open **Amazon SES** in **Europe (Ireland)**. Under **Verified identities**, create a domain identity for `restringing.ie` with Easy DKIM. Use `support@restringing.ie` as the sender and reply address. Arrange that inbox with the domain's mail provider. SES domain verification enables sending. It does not create an inbox. [AWS SES setup](https://docs.aws.amazon.com/ses/latest/dg/getting-started-sending.html)
 2. Publish the exact DKIM records SES supplies at the DNS provider. Wait until the identity and DKIM both show success in the same SES region. Confirm that the support inbox can receive replies.
 3. Create an SES configuration set for preview and route delivery, bounce and complaint events to a destination the operator can inspect. Use a separate production configuration set when the app is ready. Scope the app's sending permissions to the sending identity and store application credentials in its runtime secret store. [SES event publishing](https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications.html)
 
@@ -15,7 +15,7 @@ Leave the account in the SES sandbox for this rehearsal. Run the following with 
 ```sh
 for scenario in success bounce complaint; do
   aws sesv2 send-email --region eu-west-1 \
-    --from-email-address bookings@restringing.ie \
+    --from-email-address support@restringing.ie \
     --configuration-set-name restringing-preview \
     --destination "ToAddresses=${scenario}@simulator.amazonses.com" \
     --content 'Simple={Subject={Data="Restringing.ie sandbox check"},Body={Text={Data="Fictional provider test"}}}' ||

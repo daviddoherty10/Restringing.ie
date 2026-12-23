@@ -38,7 +38,7 @@ Planning status: pre-launch. Revenue, customer demand and commercial partnership
 
 The financial workbook forecasts calendar years 2027 to 2031. The revised delivery plan targets a controlled locker trial in February or March 2027. The forecasts are planning estimates. Funding and partner commitments remain to be confirmed.
 
-The immediate commercial decision is whether one indoor locker can move the founder’s existing restringing customers onto online booking and support reliable handovers before the public launch.
+The immediate commercial decision is whether one outdoor locker can move the founder’s existing restringing customers onto online booking and support reliable handovers before the public launch.
 
 <!-- pagebreak -->
 
@@ -46,11 +46,13 @@ The immediate commercial decision is whether one indoor locker can move the foun
 
 Restringing.ie proposes to connect Irish tennis players with local racket stringers and give those businesses a shared booking and service-management system. Players would compare services, choose a string setup and follow a racket through to collection. The founder's competitive tennis background and relationships within Irish tennis provide a practical route to recruiting the first participants. Those relationships have not yet been converted into verified commercial commitments.
 
-The software already contains a substantial marketplace workflow. The repository describes a product under development, a public coming-soon page and a separate preview application. Customer payments are cash paid to the stringer. Stripe subscription code exists for business accounts, subject to configuration and operational checks. Online customer card payments, tournament-specific software and lockers remain future work. [Product evidence](https://github.com/daviddoherty10/Restringing.ie/blob/5ec1eb10d4f60601bbb39c52a9fc17f7edb8078d/README.md)
+The software already contains a substantial marketplace workflow. The repository describes a product under development, a public coming-soon page and a separate preview application. The repository now includes online card checkout and shop and appointment handovers. Hosted test bookings and live configurations still need verification. Locker pickup and tournament-specific software remain planned. [Current product evidence](../docs/hosting/public-launch-checklist.md)
 
 Ireland is suitable for a focused launch. Tennis Ireland's 2024 report records 93,807 memberships across the island; that total cannot be treated as a Republic-only customer count. An illustrative Republic market of 84,000 players, buying two €30 restrings annually, gives €5.04 million in annual service spending. Both the player adjustment and purchase frequency are assumptions. This is spending received by stringers, not platform revenue. [Market source](https://www.tennisireland.ie/wp-content/uploads/2025/06/Tennis-Ireland-2024-Annual-Report-Final.pdf)
 
-The proposed €15 monthly subscription, following a five-booking allowance, makes initial adoption affordable. It also limits revenue. In the base scenario, net platform revenue reaches €1,080 in 2027 and €29,521 in 2031, with an operating deficit of €35,270 in 2031 after the planned founder and contractor cash cost. A full-time business needs higher spending per professional account, a much wider software market, or substantially lower costs. The optimistic case reaches a small operating surplus in year five but still needs cash for locker purchases.
+The original financial model uses a €15 monthly subscription and a five-booking allowance. The current launch policy uses lifetime free jobs, a pay-as-you-go fee and €25 Plus. [Approved launch fee policy](../docs/engineering/launch-fee-cutover.md#approved-launch-rules)
+
+In the original base scenario, net platform revenue reaches €1,080 in 2027 and €29,521 in 2031, with an operating deficit of €35,270 in 2031 after the planned founder and contractor cash cost. A full-time business needs higher spending per professional account, a much wider software market, or substantially lower costs. The optimistic case reaches a small operating surplus in year five but still needs cash for locker purchases.
 
 The software base case needs €18,039 in year-one funding, including a €3,000 buffer. Adding one founder-built locker brings the planning base to €22,690. A proposed €24,000 ceiling gives room for the base locker budget and slower subscription receipts. Founder salary is excluded.
 
@@ -125,7 +127,7 @@ The proposed contracting model is that the stringer supplies the restringing ser
 
 The player should see the full price, what materials are included, the expected completion date and who handles complaints before committing. Optional extras must be chosen actively. The service should distinguish a request awaiting acceptance from a confirmed job. [CCPC service guidance](https://www.ccpc.ie/information-for-businesses/selling-goods-and-services/selling-services)
 
-Start with one indoor club or retailer as the locker host and agree a staffed fallback. Existing customers use the normal booking flow to choose strings and tension, then drop off and collect through the locker.
+Start at Carrickmines with an outdoor locker accessible without a member code. David handles the in-person fallback. Existing customers use the normal booking flow to choose strings and tension, then drop off and collect through the locker.
 
 <!-- pagebreak -->
 
@@ -201,7 +203,7 @@ Restringing.ie must earn a premium through Irish customer acquisition, local han
 
 ## 8. Business and revenue model
 
-Keep the five-booking free tier for a controlled trial and test a €15 monthly subscription with busy businesses. The handoff proposes five completed orders per stringer per calendar month. The code counts five accepted bookings per business in Europe/Dublin; an accepted job still counts after cancellation. The proposal recommends retaining the implemented acceptance rule during the pilot, with clear disclosure, and reviewing cancellation fairness before public pricing is approved. [Implemented rule](https://github.com/daviddoherty10/Restringing.ie/blob/5ec1eb10d4f60601bbb39c52a9fc17f7edb8078d/docs/subscriptions-and-cash.md)
+The original financial model used a five-booking free tier and a €15 monthly subscription. The existing software counts five acceptances per business per Irish calendar month. For launch, move to the agreed lifetime allowance, pay-as-you-go charge and Plus plan after reporting and sandbox reconciliation. [Current rules and cutover](../docs/engineering/launch-fee-cutover.md)
 
 | Option | Illustrative economics | Assessment |
 | --- | --- | --- |
@@ -277,13 +279,13 @@ Clubs can provide introductions and a staffed handover point. Retailers can fulf
 
 ### Smart locker pilot
 
-Fabricate one four-bay steel cabinet for a staffed indoor host. Buy push-to-close motorised rotary latches with door and latch feedback and staff-only mechanical release. Use a low-voltage controller and 4G router with an external antenna. The founder builds the controller and booking integration. Prove one representative door before cutting the four-bay cabinet.
+Plan a four-bay outdoor steel cabinet at the sheltered visitor-side spot, with two swappable battery packs, a low-power LTE-M modem, a keypad and low-standby latches. David builds the controller and booking integration and handles in-person recovery. Prove one representative door before cutting the four-bay cabinet. [Outdoor locker build and budget](outdoor-locker-pilot.md)
 
 Customers choose string and tension, complete a booking, and request access to their assigned drop-off bay from their phone. The assigned stringer records pickup, does the work and returns the racket to an available bay. The customer is notified after the bay is secured. The system records custody separately from door and latch events and reserves capacity for returns.
 
 The host agreement must cover access, siting, anchoring and assistance. Obtain written insurance confirmation for unattended goods in custody and transit, and review consumer terms, privacy, electrical safety and final-unit conformity. Rehearse outages, jammed doors and manual handovers with the venue before inviting customers.
 
-Allow €2,542 to €5,750 to build and commission the unit, plus €40 to €180 per month in fixed cash operating costs. Appendix D gives the itemised budget and the economics of moving current customers to online booking. The workbook’s later commercial locker fleet remains a separate expansion assumption.
+Allow €2,900 to €4,700 to install the outdoor cabinet, pending quotes. Agree the club terms and insurance separately. Appendix D retains the earlier indoor baseline used in the published funding analysis. The workbook’s later commercial locker fleet remains a separate expansion assumption.
 
 <!-- pagebreak -->
 
@@ -409,12 +411,12 @@ Proceed when the Irish pilot has at least six months of usable retention data, p
 
 ## 15. Implementation milestones
 
-Target late February to mid-March 2027 for public launch, subject to the locker trial and outstanding legal, billing and production checks. The schedule assumes 4 to 6 protected founder hours a week, one indoor site and concurrent fabrication and software work.
+Target late February to mid-March 2027 for public launch, subject to the locker trial and outstanding legal, billing and production checks. The schedule assumes 4 to 6 protected founder hours a week, one outdoor site and concurrent fabrication and software work.
 
 | Period | Priority work | Evidence required |
 | --- | --- | --- |
 | Late Nov to mid-Dec 2026 | Confirm venue, get insurer position and quote, order bench parts | Site contact, written costs and prototype spending limit |
-| Mid-Dec 2026 to early Jan 2027 | Bench-test one door over 4G and commission cabinet after sign-off | Verified fit, latch feedback and outage recovery |
+| Mid-Dec 2026 to early Jan 2027 | Bench-test one door, battery runtime and LTE-M before cabinet sign-off | Verified fit, latch feedback and outage recovery |
 | January to early Feb 2027 | Fabricate cabinet and integrate booking, bay access and staff recovery | Successful booking-to-collection rehearsal; legal and staging checks |
 | February to mid-Mar 2027 | Install, run five to ten customer trial, fix issues, then open public bookings | Completed handovers, traceable custody and demonstrated recovery |
 | Apr to Jun 2027 | Grow club referrals and onboard founding stringers | Reliable fulfilment, measured migration and paid-business feedback |
@@ -513,7 +515,7 @@ The 2025 Tennis Ireland report should be obtained in full before formal submissi
 
 ## Appendix D. Pre-launch locker cost analysis
 
-24 November 2026. One four-bay indoor unit, founder-built integration, one local host, motorised latches and 4G. Amounts are cash allowances including VAT where applicable. Supplier quotations and actual tax treatment are pending.
+Historical funding baseline from 24 November 2026. One four-bay indoor unit, founder-built integration, one local host, motorised latches and 4G. Amounts are cash allowances including VAT where applicable. Use the [outdoor locker build and budget](outdoor-locker-pilot.md) for the Carrickmines site. The funding and workbook figures below retain the original assumptions.
 
 | Setup item | Low | Base | High |
 | --- | --- | --- | --- |

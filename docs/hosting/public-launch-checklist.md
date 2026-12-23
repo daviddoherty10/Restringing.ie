@@ -4,18 +4,21 @@ Use this list before opening paid bookings on the public domain. Record the date
 
 ## 1. Set the launch scope
 
-Decisions confirmed by the project owner on 4 and 7 December 2026.
+December 2026 launch decisions. The outstanding work below still needs evidence before opening public bookings.
 
 - [x] **Customers pay online.** Collect payment before confirming the booking. [Current payment flow](../engineering/racket-payments.md)
 - [x] **Set business pricing.** Each stringing business gets its first 20 completed, paid restrings free of the platform service charge over the lifetime of the business account. After that, pay-as-you-go costs 5% per qualifying restring. Plus costs €25 per month and includes unlimited restrings with zero per-booking platform service charge. [Current billing rules](../engineering/subscriptions-and-cash.md)
-- [x] **Include lockers at launch.** Complete the controlled trial at one indoor location before advertising locker drop-off. [Pilot roadmap](../../business/implementation-roadmap.md)
+- [x] **Keep preview separate from live bookings.** Use a separate production deployment. Restrict preview to invited testers using test data.
+  - [ ] Set up and verify the environments, preview access, and test-only data and provider configuration.
+- [x] **Keep the locker trial as a public launch gate.** Test an outdoor locker on the visitor side of Carrickmines' access gate so customers can reach it without a member code. [Pilot build and budget](../../business/outdoor-locker-pilot.md)
 - [ ] Agree the online-only cutover for existing orders and stringers who have yet to connect Stripe. [Cutover rehearsal and steps](../engineering/racket-payments.md#online-only-launch)
   - [x] Verify locally that legacy onsite receipts still work, stale onsite quotes cannot place orders, and unready listings stay visible with booking closed. [Online-only cutover regression](../../backend/internal/marketplace/racket_payments_test.go)
-- [ ] Confirm the fee basis and rounding, the treatment of pre-launch orders, how Plus bookings count toward the lifetime allowance, when fees are billed, and how refunds and disputes affect the allowance and charges. [Decisions to confirm](../engineering/launch-fee-cutover.md#decisions-to-record-before-implementation)
-- [x] Select Carrickmines Tennis Club for the first locker pilot. David will run the pilot with existing customers. Other invited launch stringers are expected to use their usual handover arrangements.
+- [x] **Set the fee policy.** Plus jobs leave the free allowance untouched. After the 20 free jobs, the fee is 5% of the full job price, collected through Stripe as soon as the job qualifies. Reverse it on a full refund, keep the full fee on a partial refund, and hold fees on disputed jobs.
+  - [ ] Confirm rounding, opening allowance and pre-launch orders, plan transitions, refund effects on allowance slots, dispute settlement and the Stripe collection mechanism. [Fee cutover and reconciliation](../engineering/launch-fee-cutover.md#decisions-to-record-before-implementation)
+- [x] **Start with David’s workshop.** David will pilot at Carrickmines with existing customers. Keep other stringers’ applications open and enable their bookings later, after approval, Stripe readiness and a hosted test booking.
 - [x] Choose the intended service contract and support model. The customer contracts with the named stringing business. Restringing.ie helps resolve complaints.
-- [ ] Obtain written club permission and confirm custody and insurance. Check the installed locker, rehearse lost access, failed handovers and staffed recovery, and record the trial results.
-  - [x] Prepare the [locker pilot runbook](../../business/locker-pilot-runbook.md) and walk through fictional handover and recovery cases. Codex completed the tabletop rehearsal. Physical and venue checks remain open.
+- [ ] Obtain written club permission for the outdoor site and visitor access. Agree pilot and any ongoing club charges, and confirm custody and insurance. Check the installed locker, rehearse lost access, failed handovers and staffed recovery, and record the trial results.
+  - [x] Prepare the [locker pilot runbook](../../business/locker-pilot-runbook.md) and walk through fictional handover and recovery cases. Codex completed the tabletop rehearsal. A club permission request is drafted for review. Written permission, physical checks and insurance remain open.
 
 ## 2. Finish the booking and payment flow
 
@@ -43,24 +46,26 @@ Decisions confirmed by the project owner on 4 and 7 December 2026.
   - [x] Rehearse a paid booking card dispute locally. The [integration test](../../backend/internal/marketplace/racket_payments_test.go) verifies one payment history entry on retry, a separate support case and a customer update. Resolving the support case leaves the booking blocked until simulated Stripe clears payment review.
 - [ ] **Deliver order confirmation by email.** Configure the sender and delivery service, verify the sending domain and test a durable confirmation with the trader details, booking, price and applicable terms. Exercise retries and failed delivery. Confirm what happens when the customer has no email address on file.
   - [x] [Rehearse the saved confirmation as a local email draft](../demo/preview-data.md#preview-a-booking-confirmation-email). The test covers simulated paid checkout and retains the original booking terms.
-  - [x] Document the proposed sender setup, sandbox delivery checks and hosted rehearsal. [Booking confirmation email runbook](booking-confirmation-email.md)
+  - [x] Choose `support@restringing.ie` for customer email. Document Amazon SES in Ireland as the recommended sender service, along with sandbox checks and the hosted rehearsal. [Booking confirmation email runbook](booking-confirmation-email.md)
   - [ ] Verify the customer's email address before sending private booking details. Keep the signed-in confirmation and its printable copy available when the address is missing or unverified. Confirm delivery and retry behavior on the hosted preview.
 
 ## 3. Prepare the launch businesses and support
 
 - [ ] **Onboard the first stringers.** Check public identity and contact details, service prices, stock, turnaround and handover instructions. Verify the review workflow and have each business accept and complete a test booking. Confirm Stripe account readiness for each stringer taking online payments.
   - [x] Rehearse onboarding a fictional stringer through verification, approval, Stripe readiness and the first completed booking. [Onboarding steps and test](../engineering/stringer-dashboard.md#onboard-a-launch-stringer)
-- [ ] **Publish reviewed terms and policies.** Confirm the operator, each contracting trader’s details and the support contacts. Have the appropriate advisers review the actual booking and payment arrangements, then publish the final notices and activate the reviewed disclosures. Use the [compliance checklist](compliance-launch-checklist.md) for the detailed sign-offs.
+- [ ] **Publish reviewed terms and policies.** David intends Restringing.ie to operate through a separate entity and will arrange independent adviser review. Confirm the legal operator and reviewers, each contracting trader’s details and the support contacts. Have the appropriate advisers review the actual booking and payment arrangements, then publish the final notices and activate the reviewed disclosures. Use the [compliance checklist](compliance-launch-checklist.md) for the detailed sign-offs.
 - [ ] **Assign support and incident owners.** Give customers a working help route. Rehearse failed sign-in, a lost or late racket, cancellations, refunds, disputes and a privacy request. Record who responds and how they escalate to the stringer or payment provider. Review new submissions in **Admin → Complaints**, where reports awaiting review appear first.
   - [x] Rehearse failed sign-in locally. [Desktop and mobile tests](../../frontend/tests/e2e/auth.spec.ts) cover SMS unavailable, invalid codes and recovery after the server’s code-check rate limit.
   - [x] Add an order-specific help route. Customers can message the stringer or open a Restringing.ie support report from tracking. The report carries the order reference and shows a receipt and case updates.
   - [x] Rehearse a customer reporting a missed collection. On 5 December 2026, Codex opened the order-specific report from signed-in hosted tracking on [`197947a`](https://github.com/daviddoherty10/Restringing.ie/commit/197947ac5ce472073545b45a774dcf3a345627cc) and verified the return link. An [isolated integration test](../../backend/internal/marketplace/complaints_test.go) verified duplicate submission, order ownership checks, administrator resolution and the customer update.
   - [x] Rehearse a privacy access request locally. Codex verified submission, admin review, private download and access controls on desktop and mobile. [Rehearsal steps and results](../engineering/compliance-implementation.md#local-privacy-request-rehearsal)
   - [x] Rehearse a support handoff locally. A stale case edit was rejected, and the customer and workshop owner each received one update per accepted action. [Support handoff procedure](observability.md#hand-off-a-customer-support-case)
-  - [ ] Assign a named responder for customer reports and confirm how new cases are noticed during the launch trial. Verify that the responder can follow up with the stringer and update the customer. For locker incidents, agree how David will coordinate with the club.
+  - [x] David owns customer support, outage alerts, the locker handover fallback and the go/no-go decision.
+  - [ ] Name a backup and verify report and alert delivery. Agree how David will coordinate locker incidents with the club.
 
 ## 4. Rehearse production and decide whether to open
 
+- [x] **Redesigned coming-soon homepage published.** David confirmed publication, and the public homepage served the redesigned heading. Paid-booking launch has its own approval. [Public homepage](https://restringing.ie/)
 - [ ] **Verify the production deploy and rollback.** Confirm Coolify serves the intended commit over HTTPS, the correct domain routes reach the marketplace, and the API is ready after migrations. Record the last working release and rehearse rolling back safely with the current database schema. [Deployment guide](../../deploy/README.md)
   - [x] Check both hosted HTTPS routes and preview API readiness. On 3 December 2026, Codex confirmed HTTP 200 on the landing and marketplace and `{"status":"ok"}` from the readiness endpoint.
   - [x] Verify that the release check reads the commit served by the marketplace. On 3 December 2026, Codex confirmed in an isolated Docker stack that the check passes for the served commit and fails for a different one.
@@ -90,6 +95,7 @@ Decisions confirmed by the project owner on 4 and 7 December 2026.
   - [x] Verify the local customer handover path on desktop and mobile. The [tracking test](../../frontend/tests/e2e/tracking.spec.ts) checks that customers can reach the conversation by keyboard and send a collection question before instructions appear.
   - [x] Verify local keyboard focus when changing directory results pages. [Desktop and mobile accessibility tests](../../frontend/tests/e2e/accessibility.spec.ts) check that focus returns to the results heading.
   - [x] Run a read-only keyboard pass on hosted preview. On 11 December 2026, Codex checked search filters, profile navigation, the booking setup and sign-in in desktop Chrome. At an emulated 320 CSS px, booking and sign-in reflowed without horizontal scrolling and Escape returned focus to the mobile menu button. The [local sign-in regression](../../frontend/tests/e2e/auth.spec.ts) covers returning focus to the phone field after changing the number.
+  - [x] Verify shop and appointment handover screens on hosted preview with fictional browser fixtures. The API readiness and public handover endpoint responded on the deployed build. Live test bookings with a disposable workshop and test customer are still needed. [Handover implementation](https://github.com/daviddoherty10/Restringing.ie/pull/151)
   - [ ] Repeat the end-to-end rehearsal on the hosted launch build with SMS sign-in, Stripe payment and email confirmation. Check browser zoom, a physical phone and a screen reader.
 - [ ] **Switch on online-only bookings.** [Payment setup](../engineering/racket-payments.md#online-only-launch)
   - [x] Implement the online-only setting. On 4 December 2026, Codex verified that it closes bookings for unready Stripe accounts and preserves existing onsite orders in [local integration tests](../../backend/internal/marketplace/racket_payments_test.go).

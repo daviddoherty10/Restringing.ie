@@ -2,12 +2,12 @@
 
 ## Pre-launch delivery
 
-24 November 2026. Allow 12 to 16 weeks at 4 to 6 protected hours a week. Allow April to May 2027 at 2 to 3 hours a week. Dates assume one indoor host, a shared stringer route and fabrication in parallel with coding. Move the launch date if any gate slips.
+24 November 2026. Allow 12 to 16 weeks at 4 to 6 protected hours a week. Allow April to May 2027 at 2 to 3 hours a week. Dates assume one outdoor host, a shared stringer route and fabrication in parallel with coding. Move the launch date if any gate slips.
 
 | Window | Founder work | External dependency | Completion evidence |
 | --- | --- | --- | --- |
 | Weeks 1–2 | Name operator, select venue, get costs, interview existing customers and order bench parts | Host, insurer, fabricator and adviser | Written venue terms in progress, budget and €700 bench limit agreed |
-| Weeks 3–5 | Build one test door and verify fit, 4G, feedback and manual recovery | Latch delivery and steel sample | Prototype accepted and cabinet drawing released |
+| Weeks 3–5 | Build one test door and verify fit, LTE-M, battery runtime, feedback and in-person recovery | Latch delivery and steel sample | Prototype accepted and cabinet drawing released |
 | Weeks 6–10 | Integrate booking, access, bay allocation, custody records and staff recovery. Curate catalogue and test provider staging and backup restore | Cabinet fabrication, consumer and privacy review, approved venue access and insurance | End-to-end rehearsals pass, electrical assessment completed before live use |
 | Weeks 11–12 | Install and invite five to ten existing customers | Site approval and support contact | At least five completed cycles, no unresolved custody incident and successful recovery drill |
 | Weeks 13–16 | Fix trial issues; open public bookings once launch gates pass | Confirmed cover and staffed fallback | Public launch in late February to mid-March 2027, then 30-day review |
@@ -15,7 +15,7 @@
 
 Track hours weekly. If two consecutive weeks fall below four hours, reforecast the launch and consider outsourcing cabinet wiring. Protect testing and handover support time before adding other features.
 
-Use the [locker pilot runbook](locker-pilot-runbook.md) for handover, staffed recovery and trial evidence.
+Use the [outdoor locker build and budget](outdoor-locker-pilot.md) for site and procurement decisions and the [pilot runbook](locker-pilot-runbook.md) for handover, recovery and trial evidence.
 
 ## Six-month review
 
