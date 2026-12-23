@@ -12,6 +12,7 @@ import InventoryPanel from './InventoryPanel'
 import ServicesPanel from './ServicesPanel'
 import GripsPanel from '../grips/GripsPanel'
 import ProfilePanel from './ProfilePanel'
+import HandoverPanel from './HandoverPanel'
 import BillingPanel from './BillingPanel'
 import PaymentsPanel from './PaymentsPanel'
 import StringerReviews from '../reviews/StringerReviews'
@@ -72,6 +73,7 @@ function Workspace({ id, application, profileChanged }: { id: string; applicatio
       {tab === 'payments' && <PaymentsPanel business={r.data} />}
       {tab === 'team' && r.data.permissions.edit_profile && <TeamPanel business={r.data} />}
       {tab === 'profile' && <>
+        {r.data.permissions.edit_profile && <HandoverPanel key={r.data.id} businessID={r.data.id} />}
         <ProfilePanel business={r.data} changed={updated => { setNotice('Business profile saved.'); setRevision(n => n + 1); profileChanged(updated) }} />
         {r.data.permissions.edit_profile && <nav className="manage-actions" aria-label="Business records">
           <a href={`/manage/trader?business=${encodeURIComponent(id)}`}>Business verification</a>

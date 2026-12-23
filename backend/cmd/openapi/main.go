@@ -220,6 +220,14 @@ func main() {
 	register("TrackingUpdate", m.TrackingUpdate{})
 	register("OrderTracking", m.OrderTracking{})
 	register("CollectionRequest", m.CollectionRequest{})
+	register("HandoverSettings", m.HandoverSettings{})
+	register("HandoverOptions", m.HandoverOptions{})
+	register("HandoverSlot", m.HandoverSlot{})
+	register("HandoverSlotInput", m.HandoverSlotInput{})
+	register("OrderHandover", m.OrderHandover{})
+	register("OrderHandovers", m.OrderHandovers{})
+	register("CollectionSlotInput", m.CollectionSlotInput{})
+	register("HandoverResult", m.HandoverResult{})
 	register("TrackingInput", m.TrackingInput{})
 	register("OrderMessage", m.OrderMessage{})
 	register("MessageInput", m.MessageInput{})
@@ -297,6 +305,7 @@ func main() {
 	register("OrderCreate", struct {
 		Acceptance    *m.BookingAcceptance `json:"acceptance,omitempty"`
 		QuoteID       string               `json:"quote_id"`
+		DropOffSlotID string               `json:"drop_off_slot_id,omitempty"`
 		PaymentMethod string               `json:"payment_method,omitempty"`
 	}{})
 	register("StatusInput", struct {
@@ -513,6 +522,13 @@ func main() {
 	add("get", "/stringers/{stringerID}/checkout-disclosure", "checkoutDisclosure", "Reviewed checkout disclosure; inactive until explicitly enabled", "", "CheckoutDisclosure", false)
 	add("post", "/admin/stringers/{stringerID}/legal-versions", "publishLegalVersion", "Publish supplied, reviewed contractual wording", "LegalDocument", "CheckoutDisclosure", true)
 	add("get", "/orders/{orderID}/confirmation", "bookingConfirmation", "Access-controlled booking and contractual snapshot, available after verified payment for online orders", "", "BookingConfirmation", true)
+	add("get", "/stringers/{stringerID}/handover", "handoverOptions", "Public handover method and available drop-off times", "", "HandoverOptions", false)
+	add("get", "/stringers/{stringerID}/manage/handover", "manageHandover", "Owner/admin reads upcoming handover slots and settings", "", "HandoverOptions", true)
+	add("put", "/stringers/{stringerID}/manage/handover", "saveHandover", "Owner/admin sets the handover method and location", "HandoverSettings", "HandoverSettings", true)
+	add("post", "/stringers/{stringerID}/manage/handover/slots", "addHandoverSlot", "Owner/admin offers an appointment", "HandoverSlotInput", "HandoverSlot", true)
+	add("delete", "/stringers/{stringerID}/manage/handover/slots/{slotID}", "withdrawHandoverSlot", "Owner/admin withdraws an unbooked appointment", "", "HandoverResult", true)
+	add("get", "/orders/{orderID}/handover", "orderHandovers", "Order participants read saved handovers and eligible collection appointments", "", "OrderHandovers", true)
+	add("put", "/orders/{orderID}/handover/collection", "selectCollection", "Customer reserves an offered collection time on a ready order", "CollectionSlotInput", "HandoverResult", true)
 	add("post", "/orders", "createOrder", "Reprice quote and atomically reserve stock; payment remains unpaid", "OrderCreate", "Order", true)
 	orderFilters := append(append([]schema{}, pagination...), query("status", false, schema{"type": "string", "enum": []string{"placed", "accepted", "received", "in_progress", "ready", "completed", "cancelled"}}))
 	add("get", "/admin/compliance-history/{resourceID}", "complianceHistory", "Administrator append-only decision history; fixed pages of 50", "", "ComplianceHistory", true, query("kind", true, schema{"type": "string", "enum": []string{"privacy_request", "trader", "case"}}), query("page", false, schema{"type": "integer", "minimum": 1, "maximum": 10000}))

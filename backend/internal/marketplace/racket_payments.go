@@ -309,6 +309,14 @@ func (s *Store) StartOrderPayment(ctx context.Context, a Actor, id string) (Redi
 		attempt = ""
 	}
 	if attempt == "" {
+		var tooSoon bool
+		if e = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_handovers
+			WHERE order_id=$1 AND stage='drop_off' AND starts_at<=now()+interval '45 minutes')`, id).Scan(&tooSoon); e != nil {
+			return RedirectURL{}, e
+		}
+		if tooSoon {
+			return RedirectURL{}, problem(409, "drop_off_too_soon", "There is no longer time to complete checkout before this appointment. Contact your stringer to arrange another drop-off.")
+		}
 		e = tx.QueryRow(ctx, `INSERT INTO order_checkout_attempts(order_id,account_id,expires_at) VALUES($1,$2,now()+interval '35 minutes') RETURNING id::text,expires_at`, id, account).Scan(&attempt, &expires)
 		if e != nil {
 			return RedirectURL{}, e

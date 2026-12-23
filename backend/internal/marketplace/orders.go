@@ -14,6 +14,11 @@ func (s *Store) CreateOrder(ctx context.Context, a Actor, quoteID, key string, l
 	if len(legal) > 0 {
 		acceptance = legal[0]
 	}
+	return s.createOrder(ctx, a, quoteID, key, acceptance, "")
+}
+
+func (s *Store) createOrder(ctx context.Context, a Actor, quoteID, key string, acceptance *BookingAcceptance, slotID string) (Order, bool, error) {
+	slotID = strings.ToLower(slotID)
 	quoteID = strings.ToLower(quoteID)
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
@@ -43,6 +48,13 @@ func (s *Store) CreateOrder(ctx context.Context, a Actor, quoteID, key string, l
 		}
 		if e := legalRetry(ctx, tx, existing.ID, acceptance); e != nil {
 			return Order{}, false, e
+		}
+		var originalSlot string
+		if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT slot_id::text FROM order_handovers WHERE order_id=$1 AND stage='drop_off'),'')`, existing.ID).Scan(&originalSlot); err != nil {
+			return Order{}, false, err
+		}
+		if originalSlot != slotID {
+			return Order{}, false, problem(409, "idempotency_conflict", "This key was already used with a different drop-off appointment.")
 		}
 		return existing, true, tx.Commit(ctx)
 	}
@@ -90,6 +102,9 @@ func (s *Store) CreateOrder(ctx context.Context, a Actor, quoteID, key string, l
 	lines, _ := json.Marshal(fresh.Breakdown)
 	o, err := jsonOrder(tx.QueryRow(ctx, `INSERT INTO orders(customer_id,stringer_id,quote_id,idempotency_key,configuration,breakdown,total_cents,currency,payment_method) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING `+orderCols, a.ID, q.StringerID, q.ID, key, cfg, lines, fresh.TotalCents, fresh.Currency, orderPaymentMethod(fresh.Configuration.Booking)))
 	if err != nil {
+		return Order{}, false, err
+	}
+	if err = recordDropOff(ctx, tx, o, slotID); err != nil {
 		return Order{}, false, err
 	}
 	if err = s.recordConfirmation(ctx, tx, a, o, legalVersion, acceptance); err != nil {

@@ -6,6 +6,7 @@ import { MarketplaceHeader, MarketplaceFooter } from '../../components/layout/Ma
 import './BookingPreview.css'
 import TensionInput from './TensionInput'
 import CheckoutConsent from '../compliance/CheckoutConsent'
+import { dateTime } from '../tracking/tracking-utils'
 import GripPicker from '../grips/GripPicker'
 import HybridPicker from '../hybrids/HybridPicker'
 import GuidedStringFinder from '../recommendations/GuidedStringFinder'
@@ -67,10 +68,16 @@ export default function BookingPreview({id}:{id:string}){
  const [priceRetry,setPriceRetry]=useState(0)
  const [pricePaused,setPricePaused]=useState(false)
  const [priorTotal,setPriorTotal]=useState<number|null>(null)
+ const [handover,setHandover]=useState<components['schemas']['HandoverOptions']|null>(null)
+ const [handoverError,setHandoverError]=useState('')
+ const [handoverNotice,setHandoverNotice]=useState('')
+ const [handoverRevision,setHandoverRevision]=useState(0)
+ const [dropOffSlotID,setDropOffSlotID]=useState(initialDraft?.dropOffSlotID??'')
+ const handoverReady=!!handover&&(handover.method!=='appointment'||handover.slots.some(slot=>slot.id===dropOffSlotID))
  const [orderBusy,setOrderBusy]=useState(false)
  const [orderID,setOrderID]=useState('')
  const [onlineOrder,setOnlineOrder]=useState(false)
- const [attempt,setAttempt]=useState<{quoteID:string;key:string}|null>(initialDraft?.attempt??null)
+ const [attempt,setAttempt]=useState<{quoteID:string;key:string;dropOffSlotID?:string}|null>(initialDraft?.attempt??null)
  const [error,setError]=useState('')
  const [fields,setFields]=useState<Record<string,string>>({})
  const [tensionUnit,setTensionUnit]=useState<TensionUnit>(initialDraft?.exactPounds&&initialDraft.tensionUnit==='lb'?'lb':'kg')
@@ -143,6 +150,13 @@ export default function BookingPreview({id}:{id:string}){
   marketplaceAPI.savedRackets().then(r=>{if(active&&Array.isArray(r))setSavedRackets(r)}).catch(()=>{})
   return()=>{active=false}
  },[signedIn])
+ useEffect(()=>{
+  let active=true
+  marketplaceAPI.handoverOptions(id).then(options=>{
+   if(active){setHandover(options);setHandoverError('')}
+  }).catch(e=>{if(active)setHandoverError(problem(e))})
+  return()=>{active=false}
+ },[id,handoverRevision])
  useEffect(()=>{let active=true;marketplaceAPI.paymentOptions(id).then(p=>{if(active)setPaymentOptions(p)}).catch(e=>{if(active)setError(problem(e))});return()=>{active=false}},[id,refresh])
  useEffect(()=>{
   let active=true
@@ -209,10 +223,10 @@ export default function BookingPreview({id}:{id:string}){
   },300)
   return()=>{clearTimeout(timer);controller.abort()}
  },[id,racketSport,inventoryQuery,page,inventoryKey])
- useEffect(()=>{if(!draftReady||!config||orderID||attempt||bookingClosed)return;saveBookingDraft(id,{savedAt:Date.now(),guided,tensionUnit,exactPounds:true,racketID,sport:racketSport||undefined,racketDetails,tensionPending,tensionBand,paymentMethod,variantID:variant?.id??'',variantModel:variant?.model??'',stringSource,hybrid,customerMains:ownMains,customerCrosses:ownCrosses,crossesVariantID:crossVariant?.id??'',mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,attempt})},[id,draftReady,config,guided,tensionUnit,racketID,racketSport,racketDetails,tensionPending,tensionBand,paymentMethod,variant,stringSource,hybrid,crossVariant,ownMains,ownCrosses,mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,attempt,orderID,bookingClosed])
+ useEffect(()=>{if(!draftReady||!config||orderID||attempt||bookingClosed)return;saveBookingDraft(id,{savedAt:Date.now(),guided,tensionUnit,exactPounds:true,racketID,sport:racketSport||undefined,racketDetails,tensionPending,tensionBand,paymentMethod,variantID:variant?.id??'',variantModel:variant?.model??'',stringSource,hybrid,customerMains:ownMains,customerCrosses:ownCrosses,crossesVariantID:crossVariant?.id??'',mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,dropOffSlotID,attempt})},[id,draftReady,config,guided,tensionUnit,racketID,racketSport,racketDetails,tensionPending,tensionBand,paymentMethod,variant,stringSource,hybrid,crossVariant,ownMains,ownCrosses,mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,dropOffSlotID,attempt,orderID,bookingClosed])
  const selected=variant
  const booking:Booking={payment_method:paymentMethod,...(hybrid?{hybrid:true,crosses_variant_id:crossVariant?.id,...(stringSource==='customer'?{customer_mains_description:ownMains,customer_crosses_description:ownCrosses}:{})}:{}),...(racketID?{racket_model_id:racketID}:{}),sport:racketSport||undefined,racket_details:racketDetails,tension_pending:tensionPending,...(tensionPending?{tension_band:tensionBand??'estimate'}:{}),string_source:stringSource,mains_tension_centi_kg:tensionPending||tensionUnit==='lb'?0:centi(mains),crosses_tension_centi_kg:tensionPending||tensionUnit==='lb'?0:centi(crossesActual),...(!tensionPending&&tensionUnit==='lb'?{mains_tension_centi_lb:centi(mains),crosses_tension_centi_lb:centi(crossesActual)}:{}),knots,...(gripProductID?{grip_product_id:gripProductID}:{}),express,stencil,prestretch_percent:prestretch,instructions:notes,...((stringSource==='stock'||hybrid)&&selected?{variant_id:selected.id}:{})}
- function storeDraft(pending=attempt){if(pending&&initialDraft?.attempt)return saveBookingDraft(id,{...initialDraft,savedAt:Date.now(),attempt:pending});return saveBookingDraft(id,{savedAt:Date.now(),guided,tensionUnit,exactPounds:true,racketID,sport:racketSport||undefined,racketDetails,tensionPending,tensionBand,paymentMethod,variantID:variant?.id??'',variantModel:variant?.model??'',stringSource,hybrid,customerMains:ownMains,customerCrosses:ownCrosses,crossesVariantID:crossVariant?.id??'',mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,acceptance,attempt:pending})}
+ function storeDraft(pending=attempt){if(pending&&initialDraft?.attempt)return saveBookingDraft(id,{...initialDraft,savedAt:Date.now(),attempt:pending});return saveBookingDraft(id,{savedAt:Date.now(),guided,tensionUnit,exactPounds:true,racketID,sport:racketSport||undefined,racketDetails,tensionPending,tensionBand,paymentMethod,variantID:variant?.id??'',variantModel:variant?.model??'',stringSource,hybrid,customerMains:ownMains,customerCrosses:ownCrosses,crossesVariantID:crossVariant?.id??'',mains,crosses,split,knots,gripProductID,gripLabel,express,stencil,prestretch,notes,acceptance,dropOffSlotID,attempt:pending})}
  function signIn(){if(!storeDraft()){setError('Your browser cannot save this setup. Allow session storage before signing in to keep your choices.');return}window.location.assign(signInURL(`/stringers/${id}/book`))}
  const quoteKey=valid?JSON.stringify(booking):''
  const quote=checkedPrice?.key===quoteKey?checkedPrice.quote:null
@@ -251,13 +265,13 @@ export default function BookingPreview({id}:{id:string}){
   }
  }
  async function submit(){
-  if((!quote&&!attempt)||orderBusy||(!attempt&&(!signedIn||!legalReady)))return
+  if((!quote&&!attempt)||orderBusy||(!attempt&&(!signedIn||!legalReady||!handoverReady)))return
   if(!attempt&&quote&&Date.parse(quote.expires_at)<=Date.now()){setPriorTotal(quote.total_cents);checkPriceAgain();return}
-  const current=attempt??{quoteID:quote!.id,key:crypto.randomUUID()}
+  const current=attempt??{quoteID:quote!.id,key:crypto.randomUUID(),dropOffSlotID:handover?.method==='appointment'?dropOffSlotID:undefined}
   storeDraft(current)
   setPaymentMethod(paymentMethod);setAttempt(current);setOrderBusy(true);setError('')
   try{
-    const order=await marketplaceAPI.createOrder(current.quoteID,current.key,acceptance,paymentMethod)
+    const order=await marketplaceAPI.createOrder(current.quoteID,current.key,acceptance,paymentMethod,current.dropOffSlotID)
     const online=order.payment_method==='online'
     setOrderID(order.id);setOnlineOrder(online);setAttempt(null);removeBookingDraft(id)
     if(online)await openCheckout(order.id)
@@ -274,6 +288,10 @@ export default function BookingPreview({id}:{id:string}){
     }
     setError(problem(e))
     if(e instanceof MarketplaceError){
+     if(['handover_slot_unavailable','handover_slot_required','handover_changed'].includes(e.code)){
+      setError('');setHandoverNotice(problem(e));setAttempt(null);setDropOffSlotID('');setHandover(null);setHandoverRevision(n=>n+1);removeBookingDraft(id)
+      return
+     }
      if(e.status===401)setSignedIn(false)
      if([404,409,422].includes(e.status)){
       const paymentChanged=paymentOptionsChanged(e)
@@ -358,7 +376,23 @@ export default function BookingPreview({id}:{id:string}){
    {!quote&&!orderID&&<div aria-live="polite" aria-atomic="true">
     {estimate!==null?<div className="booking-total"><span>Estimated total</span><strong>{eur(estimate)}</strong></div>:labour!==null&&<p className="booking-price-note">Labour {service?'':'from '}<strong>{eur(labour)}</strong>. Strings and extras may cost more.</p>}
    </div>}
-   {stringer&&!orderID&&<p className="booking-price-note">Confirm drop-off and collection with your stringer.</p>}
+   {!orderID&&<fieldset className="booking-payment" disabled={!!attempt}>
+    <legend>Drop-off and collection</legend>
+    {handoverNotice&&<p role="alert">{handoverNotice}</p>}
+    {!handover&&!handoverError&&<p role="status">Loading handover options…</p>}
+    {handoverError&&<p role="alert">{handoverError} <button type="button" onClick={()=>setHandoverRevision(n=>n+1)}>Retry</button></p>}
+    {handover?.method==='arranged'&&<p>Confirm drop-off and collection with your stringer.</p>}
+    {handover?.method==='shop'&&<><strong>Drop off and collect at the shop</strong><p>{handover.location}</p></>}
+    {handover?.method==='appointment'&&<>
+     <p>Meet your stringer by appointment. Choose collection separately when your racket is ready. Times are shown in Ireland time.</p>
+     {handover.slots.length ? <label className="booking-field">Drop-off appointment
+      <select value={handover.slots.some(slot=>slot.id===dropOffSlotID)?dropOffSlotID:''} onChange={e=>{setDropOffSlotID(e.target.value);setHandoverNotice('')}}>
+       <option value="">Choose a time</option>
+       {handover.slots.map(slot=><option key={slot.id} value={slot.id}>{dateTime(slot.starts_at)} · {slot.location}</option>)}
+      </select>
+     </label> : <p>No drop-off appointments are available. <button type="button" onClick={()=>setHandoverRevision(n=>n+1)}>Check again</button></p>}
+    </>}
+   </fieldset>}
    <dl className="booking-summary-setup">
     <div className="booking-summary-line"><dt>Racket</dt><dd>{racketDetails||racketSport||'Not selected'}</dd></div>
     <div className="booking-summary-line"><dt>String</dt><dd>{hybrid?'Hybrid':stringSource==='customer'?'Own strings':selected?`${selected.brand} ${selected.model}`:'Not selected'}</dd></div>
@@ -420,7 +454,7 @@ export default function BookingPreview({id}:{id:string}){
     </div>
     <CheckoutConsent key={quote.id} id={id} locked={!!attempt} changed={setAcceptance} ready={setLegalReady} labelChanged={setLegalSubmitLabel}/>
     <div className="booking-total"><span>Total</span><strong>{eur(quote.total_cents)}</strong></div>
-    <button type="button" className="booking-review-button" disabled={orderBusy||(!attempt&&(!signedIn||!legalReady))} onClick={submit}>
+    <button type="button" className="booking-review-button" disabled={orderBusy||(!attempt&&(!signedIn||!legalReady||!handoverReady))} onClick={submit}>
      {orderBusy?'Submitting…':attempt?'Retry same order request':legalSubmitLabel}
     </button>
    </>}

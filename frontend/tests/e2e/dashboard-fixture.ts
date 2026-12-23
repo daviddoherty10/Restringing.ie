@@ -26,6 +26,8 @@ export async function dashboardAPI(page: Page, role: 'owner' | 'staff' | 'admin'
     if (method === 'GET' && /^\/stringers\/[^/]+\/grips$/.test(path)) return json({ data: [], total: 0, page: 1, page_size: 5 })
     if(path==='/me/staff-invitations')return json([])
     if(path==='/me/notification-preferences')return json({sms_enabled:false})
+    if (path.startsWith('/stringers/') && path.endsWith('/handover')) return json({method:'arranged', location:'', slots:[]})
+    if (path === `/orders/${order.id}/handover`) return json({handovers:[], collection_slots:[]})
     if (path.endsWith('/payment-options')) return json({onsite_cash:true, onsite_card:false, online_enabled:false, online_available:false, online_configured:false, online_ready:false})
     if (path === '/me') return json({ id: uid(4), admin: role === 'admin', has_business: true, has_team_invitation: false })
     if (path === '/me/stringers') return json(businesses)

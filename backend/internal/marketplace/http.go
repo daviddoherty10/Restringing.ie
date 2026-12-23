@@ -219,6 +219,7 @@ func Router(s *Store, frontendOrigin string, phoneAuth ...*auth.PhoneService) ht
 		registerHybridPublicRoutes(r, s)
 		registerRacketPaymentPublic(r, s)
 		registerGripPublicRoutes(r, s)
+		registerHandoverPublicRoutes(r, s)
 		r.Get("/strings", wrap(200, func(w http.ResponseWriter, r *http.Request) (any, error) {
 			f, e := filters(r)
 			if e != nil {
@@ -330,6 +331,7 @@ func Router(s *Store, frontendOrigin string, phoneAuth ...*auth.PhoneService) ht
 			registerGripPrivateRoutes(r, s)
 			registerCommunicationRoutes(r, s)
 			registerOperationsRoutes(r, s)
+			registerHandoverPrivateRoutes(r, s)
 			registerRacketPaymentPrivate(r, s)
 			r.Get("/me/stringers", wrap(200, func(w http.ResponseWriter, r *http.Request) (any, error) { return s.MyStringers(r.Context(), actor(r)) }))
 			r.Post("/stringers", wrap(201, func(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -462,6 +464,7 @@ func Router(s *Store, frontendOrigin string, phoneAuth ...*auth.PhoneService) ht
 					Acceptance    *BookingAcceptance `json:"acceptance,omitempty"`
 					QuoteID       string             `json:"quote_id"`
 					PaymentMethod string             `json:"payment_method"`
+					DropOffSlotID string             `json:"drop_off_slot_id,omitempty"`
 				}
 				if e := decode(w, r, &p); e != nil {
 					return nil, e
@@ -486,7 +489,12 @@ func Router(s *Store, frontendOrigin string, phoneAuth ...*auth.PhoneService) ht
 						return nil, problem(409, "payment_method_mismatch", "Request a new quote to change the payment method.")
 					}
 				}
-				o, replay, e := s.CreateOrder(r.Context(), actor(r), p.QuoteID, key, p.Acceptance)
+				if p.DropOffSlotID != "" {
+					if e := identifier(p.DropOffSlotID); e != nil {
+						return nil, e
+					}
+				}
+				o, replay, e := s.createOrder(r.Context(), actor(r), p.QuoteID, key, p.Acceptance, p.DropOffSlotID)
 				status := 201
 				if replay {
 					status = 200
