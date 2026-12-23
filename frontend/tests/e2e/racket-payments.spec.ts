@@ -368,9 +368,11 @@ test('a stringer can cancel a paid booking and see where to handle a refund', as
 
 test('customers can follow up on a cancelled online payment until it is fully refunded', async ({ page }) => {
   const { order } = await trackingAPI(page)
-  Object.assign(order, { status: 'placed', payment_method: 'online', payment_status: 'paid' })
+  Object.assign(order, {
+    status: 'placed', payment_method: 'online', payment_status: 'paid', can_cancel_before_work: false,
+  })
   await page.goto(`/orders/${order.id}`)
-  await page.getByRole('button', { name: 'Cancel placed order' }).click()
+  await page.getByRole('button', { name: 'Cancel booking', exact: true }).click()
   await expect(page.getByText('Your stringer handles any refund separately.')).toBeVisible()
 
   Object.assign(order, { status: 'cancelled', payment_status: 'partially_refunded' })
