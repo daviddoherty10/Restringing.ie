@@ -55,6 +55,14 @@ type RacketCharge struct {
 	Live          bool              `json:"livemode"`
 	Disputed      bool              `json:"disputed"`
 }
+type RacketRefund struct {
+	ID            string `json:"id"`
+	PaymentIntent string `json:"payment_intent"`
+	Currency      string `json:"currency"`
+	Amount        int    `json:"amount"`
+	Status        string `json:"status"`
+}
+
 type RacketPaymentProvider interface {
 	CreateAccount(context.Context, string, string) (PaymentAccount, error)
 	Account(context.Context, string) (PaymentAccount, error)
@@ -65,6 +73,8 @@ type RacketPaymentProvider interface {
 	Expire(context.Context, string, string) (RacketCheckout, error)
 	Charge(context.Context, string, string) (RacketCharge, error)
 	Dispute(context.Context, string, string) (RacketDispute, error)
+	CreateCancellationRefund(context.Context, string, string, string) (RacketRefund, error)
+	Refund(context.Context, string, string) (RacketRefund, error)
 }
 
 // A provider instance keeps credentials private and all requests on Stripe's fixed origin.
@@ -175,4 +185,18 @@ func (p *StripeRacketPayments) CheckoutForIntent(ctx context.Context, account, i
 		return RacketCheckout{}, nil
 	}
 	return out.Data[0], nil
+}
+
+// Omit the amount so Stripe refunds the outstanding balance of the payment.
+func (p *StripeRacketPayments) CreateCancellationRefund(ctx context.Context, account, intent, orderID string) (RacketRefund, error) {
+	form := url.Values{"payment_intent": {intent}, "metadata[order_id]": {orderID}}
+	var refund RacketRefund
+	err := p.call(ctx, "POST", "v1/refunds", account, "racket-cancellation:"+orderID, strings.NewReader(form.Encode()), false, &refund)
+	return refund, err
+}
+
+func (p *StripeRacketPayments) Refund(ctx context.Context, account, refundID string) (RacketRefund, error) {
+	var refund RacketRefund
+	err := p.call(ctx, "GET", "v1/refunds/"+url.PathEscape(refundID), account, "", nil, false, &refund)
+	return refund, err
 }

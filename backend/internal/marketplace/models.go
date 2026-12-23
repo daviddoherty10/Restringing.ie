@@ -185,6 +185,8 @@ type Quote struct {
 }
 
 type Order struct {
+	CanCancelBeforeWork   bool           `json:"can_cancel_before_work,omitempty"`
+	CancellationRefund    string         `json:"cancellation_refund,omitempty"`
 	PaymentReviewRequired bool           `json:"payment_review_required,omitempty"`
 	ID                    string         `json:"id"`
 	CustomerID            string         `json:"customer_id"`

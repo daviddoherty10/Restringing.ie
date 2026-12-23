@@ -21,6 +21,9 @@ type fakeRacketPayments struct {
 	session         RacketCheckout
 	charge          RacketCharge
 	disputeStatus   string
+	refund          RacketRefund
+	refundCalls     int
+	refundErr       error
 	keys            []string
 	fail            bool
 }
@@ -73,6 +76,13 @@ func (p *fakeRacketPayments) Charge(context.Context, string, string) (RacketChar
 }
 func (p *fakeRacketPayments) Dispute(context.Context, string, string) (RacketDispute, error) {
 	return RacketDispute{Charge: "ch_racket", Status: p.disputeStatus}, nil
+}
+func (p *fakeRacketPayments) CreateCancellationRefund(_ context.Context, _, _, _ string) (RacketRefund, error) {
+	p.refundCalls++
+	return p.refund, p.refundErr
+}
+func (p *fakeRacketPayments) Refund(context.Context, string, string) (RacketRefund, error) {
+	return p.refund, p.refundErr
 }
 func paymentFixture(t *testing.T) (*fixture, *fakeRacketPayments) {
 	f := newFixture(t)

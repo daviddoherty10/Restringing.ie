@@ -146,6 +146,16 @@ func (s *Store) GetOrder(ctx context.Context, a Actor, id string) (Order, error)
 	if err = canReadOrder(ctx, s.Pool, a, o); err != nil {
 		return Order{}, err
 	}
+	o.CanCancelBeforeWork = s.canCancelBeforeWork(o) && !o.PaymentReviewRequired
+	if o.Status == "cancelled" && o.PaymentMethod == "online" {
+		err = s.Pool.QueryRow(ctx, `SELECT state FROM booking_cancellation_refunds WHERE order_id=$1`, id).Scan(&o.CancellationRefund)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return Order{}, err
+		}
+		if o.CancellationRefund == "review" && o.PaymentStatus == "refunded" {
+			o.CancellationRefund = "refunded"
+		}
+	}
 	rows, err := s.Pool.Query(ctx, `SELECT from_status,to_status,created_at FROM order_status_events WHERE order_id=$1 ORDER BY created_at,id`, id)
 	if err != nil {
 		return o, err
@@ -264,11 +274,16 @@ func (s *Store) UpdateStatus(ctx context.Context, a Actor, id, status string) (O
 	if !manager && a.ID != o.CustomerID {
 		return Order{}, problem(404, "not_found", "The requested order was not found.")
 	}
-	if !CanTransition(o.Status, status, manager) {
+	if !CanTransition(o.Status, status, manager) && !(status == "cancelled" && s.canCancelBeforeWork(o)) {
 		return Order{}, problem(409, "invalid_transition", "This status transition is not permitted.")
 	}
 	if status == "cancelled" && o.PaymentMethod == "online" {
 		if err = s.cancelOnlineCheckout(ctx, tx, o); err != nil {
+			return Order{}, err
+		}
+	}
+	if status == "cancelled" && s.canCancelBeforeWork(o) {
+		if err = s.queueBookingRefund(ctx, tx, o); err != nil {
 			return Order{}, err
 		}
 	}

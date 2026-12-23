@@ -20,6 +20,7 @@ type RacketPayments struct {
 	FrontendOrigin, WebhookSecret string
 	AccountWebhookSecret          string
 	Live                          bool
+	AutomaticRefunds              bool
 }
 type PaymentSettingsInput struct {
 	OnsiteCash    bool `json:"onsite_cash"`
