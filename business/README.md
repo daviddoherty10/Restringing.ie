@@ -2,7 +2,7 @@
 
 Updated 24 November 2026. This is a pre-launch planning pack for commercial partners, clubs, investors and enterprise advisers.
 
-See the [public launch scope](../docs/hosting/public-launch-checklist.md#1-set-the-launch-scope) for the pricing, online payment and locker decisions agreed on 4 December 2026. The financial projections below use the original planning assumptions.
+See the [public launch scope](../docs/hosting/public-launch-checklist.md#1-set-the-launch-scope) for the pricing, online payment and locker decisions agreed in December 2026. The financial projections below use the original planning assumptions. See the [outdoor locker build and budget](outdoor-locker-pilot.md) for the current Carrickmines plan.
 
 | Deliverable | File |
 | --- | --- |
@@ -10,6 +10,7 @@ See the [public launch scope](../docs/hosting/public-launch-checklist.md#1-set-t
 | Standalone executive summary, two pages | [PDF](executive-summary.pdf) · [Editable Markdown](executive-summary.md) |
 | Editable five-year model with 60 monthly periods | [Excel workbook](financial-model/financial-model.xlsx) |
 | Prioritised delivery plan | [Implementation roadmap](implementation-roadmap.md) |
+| Outdoor pilot specification, costs and visit cadence | [Carrickmines locker pilot](outdoor-locker-pilot.md) |
 | Research references and gaps | [Sources](sources.md) |
 | Model inputs | [Assumptions JSON](financial-model/assumptions.json) |
 

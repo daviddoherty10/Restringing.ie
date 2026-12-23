@@ -1,26 +1,31 @@
-# Indoor locker pilot runbook
+# Outdoor locker pilot runbook
 
 The first locker trial is planned for Carrickmines Tennis Club. David will lead
 the trial and restring for a small group of his existing customers. The pilot
-covers online-paid bookings and a staffed fallback. Other invited launch
-stringers are expected to use their usual handover arrangements.
+covers online-paid bookings and an in-person fallback led by David. His workshop
+is the only one enabled for launch. Other stringers can apply and join after
+approval, Stripe readiness and a hosted test booking.
 
 Club permission, insurance and the physical trial still need confirmation. The
-[roadmap](implementation-roadmap.md) sets the trial size and launch gates.
+[roadmap](implementation-roadmap.md) sets the trial size and launch gates. The
+[outdoor build and budget](outdoor-locker-pilot.md) covers the visitor-side site,
+swappable batteries and LTE-M.
 
 ## Before inviting customers
 
 - Record the opening hours, staff handover point, venue duty contact and backup
   responder in the private trial log. Give customers the staffed handover
   instructions and a working contact route.
-- Obtain written club permission. Agree who holds custody at each handover and
-  confirm whose insurance covers rackets from drop-off to collection, including
+- Obtain written club permission for anchoring and visitor access at the sheltered
+  outdoor spot. Agree any club charges and who holds custody at each handover.
+  Confirm whose insurance covers rackets from drop-off to collection, including
   locker storage, transport and work on the racket. Complete the planned
   installation, electrical and conformity checks. Agree who may operate the
   venue's staff recovery procedure.
 - Demonstrate a drop-off and a collection with a dummy racket. Verify the door
-  and latch indications, late or failed access, loss of connectivity and a
-  staffed handover. Invite five to ten existing customers once these checks pass.
+  and latch indications, late or failed access, loss of connectivity, a battery
+  swap and an in-person recovery led by David. Invite five to ten existing
+  customers once these checks pass.
 
 ## Run a booking
 
@@ -50,6 +55,9 @@ where the customer can sign in. Use the agreed venue contact if they cannot.
 
 ## Recover a failed handover
 
+David leads in-person recovery. A backup can act only after being named and
+authorised under the agreed recovery procedure.
+
 | Situation | First action | How to close it |
 | --- | --- | --- |
 | Customer loses access to their phone or locker | Direct them to the named staff contact. Compare the booking and verify who may collect using the agreed process before releasing anything. | Arrange a staffed handover or a new time. Record who verified and handed over the racket. If verification fails or the venue is closed, leave the racket secured and the order open. |
@@ -67,8 +75,10 @@ Record each order's completed or failed cycle, the number of occupied bay-days,
 the incident and recovery outcome, customer wait and staff time. Record who ran
 the recovery drill, when, what they verified and where the evidence is kept.
 The trial passes for public launch once there are at least five completed cycles,
-a successful staffed recovery drill and no remaining custody incidents. Record
-the decision and approver. Keep locker bookings closed if these checks are open.
+a successful in-person recovery drill and no remaining custody incidents. Ask
+customers whether the locker felt more secure than the changing rooms. Record
+the decision and approver. Keep paid public bookings closed until the trial and
+the other launch checks pass.
 
 ### Tabletop rehearsal
 

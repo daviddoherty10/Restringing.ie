@@ -4,7 +4,7 @@ The deployment separates the application preview from the public coming-soon pag
 - `preview.restringing.ie` → `web` (React/Vite, Nginx) → `api` (Go) → PostgreSQL.
 - `restringing.ie` → `landing` (standalone static coming-soon site, no API or database).
 
-The application stays on the preview subdomain while it is under development. This stack does not reuse the repository's local-development `compose.yaml` or isolated `compose.preview.yaml`. The local fictional fixture seeder is restricted to a loopback database and **cannot** be used against the public-preview VPS database.
+The application stays on the preview subdomain while it is under development. The launch plan calls for a separate production deployment for real bookings and access-controlled preview for invited testers using test data. That separation and the preview access gate are still to be verified. [Public launch checklist](../docs/hosting/public-launch-checklist.md#1-set-the-launch-scope) This stack does not reuse the repository's local-development `compose.yaml` or isolated `compose.preview.yaml`. The local fictional fixture seeder is restricted to a loopback database and **cannot** be used against the public-preview VPS database.
 
 ## Local smoke test
 

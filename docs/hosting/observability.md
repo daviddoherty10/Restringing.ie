@@ -217,9 +217,10 @@ results apply to that hosted build. Repeat the check against the intended releas
 | Homepage headers | The HTTPS response included Content Security Policy with framing denied, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a permissions policy disabling camera, microphone and geolocation. |
 | Readiness | `/api/v1/ready` returned HTTP 200 with `{"status":"ok"}`, `Cache-Control: no-store` and a request ID. |
 
-Both HTTPS routes returned HTTP 200 without edge authentication. Confirm whether
-the preview should be public and verify the intended gate before rehearsing with
-real data. Neither response included HSTS. Review and verify HSTS at the TLS
+Both HTTPS routes returned HTTP 200 without edge authentication during this
+check. The launch decision is to keep preview restricted to invited testers using
+test data. Verify the access gate and test-only provider configuration before the
+hosted rehearsal. Neither response included HSTS. Review and verify HSTS at the TLS
 terminator. The public check could not verify the API image digest, trusted proxy
 settings, signed-in API errors or downloads, provider modes or image scan results.
 
