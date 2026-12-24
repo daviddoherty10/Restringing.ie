@@ -104,3 +104,35 @@ test('keyboard search opens matching listings and reaches booking from details',
   await expect(profile).toHaveCSS('background-color', 'rgb(57, 33, 46)')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+test('homepage previews sport-specific prices and carries the sport into a location search', async ({page}) => {
+  const { businesses, service } = await dashboardAPI(page)
+  const shop = { ...businesses[0], booking_available: true }
+  await page.route('**/api/v1/stringers?*', route => {
+    const params = new URL(route.request().url()).searchParams
+    const data = params.get('sport') === 'badminton' ? [shop] : []
+    return route.fulfill({ json: { data, total: data.length, page: 1, page_size: 12 } })
+  })
+  await page.route('**/api/v1/stringers/*/services', route => route.fulfill({
+    json: [service, { ...service, id: 'second', sport: 'badminton', labour_cents: 2050 }],
+  }))
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'No stringers found' })).toBeVisible()
+  const sport = page.getByRole('button', { name: 'Badminton' })
+  await sport.press('Enter')
+  await expect(sport).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('Labour from €20.50')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Browse all/ })).toHaveAttribute('href', '/search?sport=badminton')
+  const profile = page.getByRole('button', { name: /View profile/ })
+  await profile.press('Enter')
+  await expect(page.getByRole('link', { name: 'Book a restring' })).toHaveAttribute('href', `/stringers/${shopID}/book`)
+  await expect(page.getByRole('link', { name: 'Full profile' })).toHaveAttribute('href', `/stringers/${shopID}`)
+  const field = page.getByRole('searchbox', { name: 'Town or Eircode' })
+  await field.fill('D18')
+  await field.press('Enter')
+  await expect(page).toHaveURL('/search?location=D18&sport=badminton')
+  await expect(page.getByRole('heading', { name: 'Stringers near D18' })).toBeVisible()
+  await expect(page.getByText('Labour from €20.50')).toBeVisible()
+  await page.getByText('Filters · badminton').click()
+  await expect(page.getByRole('button', { name: 'Badminton' })).toHaveAttribute('aria-pressed', 'true')
+})
