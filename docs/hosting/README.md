@@ -7,5 +7,6 @@
 5. [Compliance release checklist](compliance-launch-checklist.md) covers the legal and operational sign-offs.
 6. [Backup recovery](backup-recovery.md) explains the disposable restore drill and the hosted rehearsal.
 7. [Booking confirmation email](booking-confirmation-email.md) covers the proposed sender setup and sandbox and hosted checks.
+8. [Move Restringing.ie to company-owned accounts](company-account-migration.md) covers the service handover and how to keep a public source-code demo.
 
 For provider-specific configuration, see [phone sign-in](../engineering/phone-auth.md), [order SMS](../engineering/notifications-team-and-images.md), [subscriptions](../engineering/subscriptions-and-cash.md) and [online racket payments](../engineering/racket-payments.md).
